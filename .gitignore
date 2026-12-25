@@ -1,0 +1,12 @@
+assets/calcada_portuguesa_v1_wave.png
+assets/preview/
+screenshots/02_angle_45.png
+screenshots/03_overview.png
+screenshots/04_tight_curve.png
+screenshots/06_angle_45_opposite.png
+screenshots/offline_*.png
+__pycache__/
+*.pyc
+.vercel
+.DS_Store
+Thumbs.db

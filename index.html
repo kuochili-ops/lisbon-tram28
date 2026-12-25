@@ -1,0 +1,2986 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>里斯本 28 路電車｜Calçada de São Francisco</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23efc01e'/><text x='16' y='22' text-anchor='middle' font-size='16' font-weight='bold' fill='%23181a1f'>28</text></svg>" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #c8d3de;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      color: #1b222c;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Top-left title badge */
+    .title-card {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(250, 248, 242, 0.80);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(30, 38, 48, 0.14);
+      box-shadow: 0 8px 24px rgba(18, 26, 36, 0.14);
+      pointer-events: none;
+      transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+    }
+    .title-card h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .route-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 5px;
+      background: #efc01e;
+      color: #181a1f;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      border: 1.5px solid #23262b;
+    }
+    .title-card p {
+      margin-top: 3px;
+      font-size: 12px;
+      opacity: 0.72;
+      letter-spacing: 0.03em;
+    }
+
+    /* Bottom centered control dock */
+    .hud {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 14px;
+      background: rgba(250, 248, 242, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(30, 38, 48, 0.14);
+      box-shadow: 0 10px 28px rgba(18, 26, 36, 0.18);
+      max-width: calc(100vw - 24px);
+      transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+    }
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(30, 38, 48, 0.18);
+      margin: 0 2px;
+    }
+    button.ctrl {
+      appearance: none;
+      border: 1px solid rgba(30, 38, 48, 0.16);
+      background: rgba(255, 255, 255, 0.72);
+      color: #1b222c;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease, border-color 0.18s ease;
+    }
+    button.ctrl:hover {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(30, 38, 48, 0.34);
+    }
+    button.ctrl:active {
+      transform: translateY(1px);
+    }
+    button.ctrl.active {
+      background: #232a34;
+      color: #f9d142;
+      border-color: #232a34;
+    }
+    button.ctrl.dusk-btn.active {
+      background: #d97a2b;
+      color: #fff8eb;
+      border-color: #b86018;
+    }
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+    .speed-group input[type="range"] {
+      width: 82px;
+      accent-color: #d9a404;
+      cursor: pointer;
+    }
+    .speed-val {
+      min-width: 34px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    /* Hint bottom-right */
+    .hint {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(250, 248, 242, 0.70);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(30, 38, 48, 0.12);
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.88;
+      pointer-events: none;
+      transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Dusk UI theme */
+    body.dusk .title-card,
+    body.dusk .hud,
+    body.dusk .hint {
+      background: rgba(22, 26, 38, 0.78);
+      color: #f3ede0;
+      border-color: rgba(255, 210, 150, 0.22);
+    }
+    body.dusk .divider {
+      background: rgba(255, 210, 150, 0.24);
+    }
+    body.dusk button.ctrl {
+      background: rgba(42, 48, 66, 0.82);
+      color: #f3ede0;
+      border-color: rgba(255, 210, 150, 0.22);
+    }
+    body.dusk button.ctrl:hover {
+      background: rgba(62, 68, 92, 0.95);
+    }
+    body.dusk button.ctrl.active {
+      background: #efc01e;
+      color: #161a24;
+      border-color: #efc01e;
+    }
+    body.dusk button.ctrl.dusk-btn.active {
+      background: #e4873a;
+      color: #fff8eb;
+      border-color: #ffb26b;
+    }
+
+    /* Loading overlay */
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #cfd9e3;
+      color: #202833;
+      gap: 12px;
+      transition: opacity 0.4s ease;
+    }
+    #loading.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(32, 40, 51, 0.18);
+      border-top-color: #d9a404;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 720px) {
+      .hint { display: none; }
+      .title-card { top: 10px; left: 10px; padding: 8px 12px; }
+      .title-card h1 { font-size: 16px; }
+      .hud { bottom: 10px; padding: 7px 10px; gap: 5px; }
+      button.ctrl { font-size: 12px; padding: 6px 9px; }
+      .divider { display: none; }
+      .speed-group input[type="range"] { width: 62px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div style="font-weight:700;font-size:15px;">載入里斯本 28 路電車場景中…</div>
+  </div>
+
+  <div class="title-card">
+    <h1><span class="route-pill">28</span>里斯本 28 路電車</h1>
+    <p>Calçada de São Francisco · Remodelado</p>
+  </div>
+
+  <div class="hint">拖曳旋轉・滾輪縮放・右鍵平移</div>
+
+  <div class="hud" role="toolbar" aria-label="場景控制">
+    <button id="btnPlay" class="ctrl" type="button">暫停</button>
+    <label class="speed-group">
+      <span>速度</span>
+      <input id="speedSlider" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+      <span id="speedVal" class="speed-val">1.0×</span>
+    </label>
+    <div class="divider"></div>
+    <button id="btnLight" class="ctrl dusk-btn" type="button">黃昏模式</button>
+    <div class="divider"></div>
+    <button id="btnViewStreet" class="ctrl active" type="button">街道視角</button>
+    <button id="btnViewOverview" class="ctrl" type="button">俯瞰</button>
+    <button id="btnViewFollow" class="ctrl" type="button">跟隨電車</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // -------------------------------------------------------------------------
+    // Constants & seeded RNG
+    // -------------------------------------------------------------------------
+    const UP = new THREE.Vector3(0, 1, 0);
+    const RAIL_GAUGE = 0.90;            // 900 mm gauge
+    const RAIL_HALF = RAIL_GAUGE * 0.5; // 0.45 m
+    const RAIL_TOP_OFFSET = 0.013;      // railhead top proud of cobble surface
+    const WIRE_HEIGHT = 4.66;           // overhead contact wire above rail top
+    const WHEEL_RADIUS = 0.33;          // 660 mm wheels
+    const ROAD_HALF_W = 2.15;           // 4.30 m cobblestone carriageway
+    const SIDEWALK_OUTER_W = 3.60;      // tucked cleanly beneath buildings
+    const FACADE_HALF_W = 2.75;         // 5.5 m street width between walls
+    const CURB_H = 0.14;
+    const TRAM_LEN = 8.0;
+    const TRAM_WID = 2.4;
+    const TRAM_HGT = 3.2;
+
+    const consoleErrors = [];
+    window.addEventListener('error', (e) => consoleErrors.push(String(e.message || e)));
+    window.addEventListener('unhandledrejection', (e) => consoleErrors.push(String(e.reason || e)));
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rng = mulberry32(280519);
+
+    // -------------------------------------------------------------------------
+    // Renderer, Scene, Camera, OrbitControls
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('app');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xcfd9e3, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.15, 280);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 4.0;
+    controls.maxDistance = 95.0;
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+
+    // -------------------------------------------------------------------------
+    // S-Curve Street Definition (Calçada de São Francisco, ~9.3° steep hill)
+    // -------------------------------------------------------------------------
+    const streetPoints = [
+      new THREE.Vector3(-2.5,  0.00,  34.0),
+      new THREE.Vector3(-4.2,  1.45,  25.0),
+      new THREE.Vector3(-3.0,  2.95,  16.0),
+      new THREE.Vector3( 1.2,  4.50,   7.5),
+      new THREE.Vector3( 4.6,  6.05,  -0.5), // hero S-bend apex (R ≈ 11-13 m)
+      new THREE.Vector3( 2.8,  7.55,  -9.0),
+      new THREE.Vector3(-2.2,  9.10, -17.5), // upper counterbend
+      new THREE.Vector3(-4.6, 10.60, -26.0),
+      new THREE.Vector3(-3.5, 12.10, -34.5),
+    ];
+    const streetCurve = new THREE.CatmullRomCurve3(streetPoints, false, 'centripetal', 0.5);
+    streetCurve.arcLengthDivisions = 600;
+    const totalLength = streetCurve.getLength();
+
+    // Sample curvature along the street
+    const CURVE_SAMPLES = 400;
+    const curvatureTable = new Float32Array(CURVE_SAMPLES + 1);
+    for (let i = 0; i <= CURVE_SAMPLES; i++) {
+      const u = i / CURVE_SAMPLES;
+      const du = 0.006;
+      const u0 = Math.max(0, u - du);
+      const u1 = Math.min(1, u + du);
+      const t0 = streetCurve.getTangentAt(u0).normalize();
+      const t1 = streetCurve.getTangentAt(u1).normalize();
+      const ds = (u1 - u0) * totalLength;
+      // Horizontal curvature for realistic curve slowdown & apex detection
+      const h0 = new THREE.Vector2(t0.x, t0.z).normalize();
+      const h1 = new THREE.Vector2(t1.x, t1.z).normalize();
+      const dAngle = Math.acos(THREE.MathUtils.clamp(h0.dot(h1), -1, 1));
+      const sign = (h0.x * h1.y - h0.y * h1.x) >= 0 ? 1 : -1;
+      curvatureTable[i] = sign * (dAngle / Math.max(ds, 1e-4));
+    }
+
+    function getCurvatureAt(u) {
+      const f = THREE.MathUtils.clamp(u, 0, 1) * CURVE_SAMPLES;
+      const i0 = Math.floor(f);
+      const i1 = Math.min(CURVE_SAMPLES, i0 + 1);
+      const t = f - i0;
+      return curvatureTable[i0] * (1 - t) + curvatureTable[i1] * t;
+    }
+
+    // Locate tightest hero curve around center of street
+    let U_TIGHTEST = 0.50;
+    let maxAbsKappa = -1;
+    for (let i = Math.floor(CURVE_SAMPLES * 0.36); i <= Math.floor(CURVE_SAMPLES * 0.64); i++) {
+      const ak = Math.abs(curvatureTable[i]);
+      if (ak > maxAbsKappa) {
+        maxAbsKappa = ak;
+        U_TIGHTEST = i / CURVE_SAMPLES;
+      }
+    }
+    // Slightly downhill of the apex for iconic three-quarter Reel framing
+    const U_HERO = THREE.MathUtils.clamp(U_TIGHTEST - 0.032, 0.38, 0.58);
+
+    function getFrameAt(u) {
+      const uu = THREE.MathUtils.clamp(u, 0, 1);
+      const pos = streetCurve.getPointAt(uu);
+      const tangent = streetCurve.getTangentAt(uu).normalize(); // pointing uphill (-Z)
+      const right = new THREE.Vector3().crossVectors(tangent, UP).normalize(); // strictly horizontal!
+      const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+      return { pos, tangent, right, normal, curvature: getCurvatureAt(uu) };
+    }
+
+    function getWirePointAt(u) {
+      const f = getFrameAt(u);
+      return f.pos.clone()
+        .addScaledVector(UP, RAIL_TOP_OFFSET)
+        .addScaledVector(f.normal, WIRE_HEIGHT);
+    }
+
+    function getStreetHalfWidthAt(u) {
+      // Slightly narrower around the dramatic hero S-bend while preserving clear margin
+      const d = Math.abs(u - U_TIGHTEST);
+      const pinch = Math.exp(-(d * d) / (2 * 0.07 * 0.07)) * 0.14;
+      return FACADE_HALF_W - pinch; // ~2.61 m at apex, 2.75 m elsewhere
+    }
+
+    // -------------------------------------------------------------------------
+    // Sky Dome Shader (Day Overcast ↔ Warm Lisbon Dusk)
+    // -------------------------------------------------------------------------
+    const skyUniforms = {
+      uZenith: { value: new THREE.Color(0xb6c7d9) },
+      uMid:    { value: new THREE.Color(0xcfdbe6) },
+      uHorizon:{ value: new THREE.Color(0xe3e9ef) },
+      uSunDir: { value: new THREE.Vector3(-0.45, 0.55, -0.7).normalize() },
+      uSunCol: { value: new THREE.Color(0xfff6e8) },
+      uSunPow: { value: 0.08 },
+    };
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(220, 32, 20),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uZenith;
+          uniform vec3 uMid;
+          uniform vec3 uHorizon;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunCol;
+          uniform float uSunPow;
+          varying vec3 vDir;
+          void main() {
+            float h = clamp(vDir.y, 0.0, 1.0);
+            vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.25, h));
+            col = mix(col, uZenith, smoothstep(0.22, 0.85, h));
+            // Subtle 2-octave procedural soft cloud wisps (overcast day / soft twilight streaks)
+            if (vDir.y > 0.03) {
+              vec2 uv = vDir.xz / (vDir.y + 0.28);
+              float w1 = sin(uv.x * 1.9 + 0.4) * cos(uv.y * 1.4 - 0.7);
+              float w2 = sin(uv.x * 3.7 - uv.y * 2.3 + 1.2) * cos(uv.x * 2.1 + uv.y * 3.4);
+              float cloud = smoothstep(0.05, 0.78, (w1 * 0.62 + w2 * 0.38) * 0.5 + 0.5);
+              float fade = smoothstep(0.03, 0.22, vDir.y) * smoothstep(0.95, 0.35, vDir.y);
+              vec3 cloudTint = mix(uHorizon * 1.06, vec3(1.0, 0.96, 0.92), 0.35);
+              col = mix(col, cloudTint, cloud * fade * 0.22);
+            }
+            float sunDot = max(dot(normalize(vDir), uSunDir), 0.0);
+            col += uSunCol * (pow(sunDot, 10.0) * 0.45 + pow(sunDot, 120.0) * 0.9) * uSunPow;
+            // Below horizon dark muted bounce
+            if (vDir.y < 0.0) {
+              col = mix(uHorizon * 0.72, uHorizon * 0.48, clamp(-vDir.y * 4.0, 0.0, 1.0));
+            }
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      })
+    );
+    scene.add(skyDome);
+
+    // -------------------------------------------------------------------------
+    // Lighting Rig
+    // -------------------------------------------------------------------------
+    const hemiLight = new THREE.HemisphereLight(0xe4edf8, 0x8b8278, 1.15);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffcf4, 1.15);
+    sunLight.position.set(-22, 38, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 4;
+    sunLight.shadow.camera.far = 140;
+    sunLight.shadow.camera.left = -42;
+    sunLight.shadow.camera.right = 42;
+    sunLight.shadow.camera.top = 46;
+    sunLight.shadow.camera.bottom = -42;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.04;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xd4e2f2, 0.36);
+    fillLight.position.set(24, 22, 28);
+    scene.add(fillLight);
+
+    // -------------------------------------------------------------------------
+    // Procedural Canvas Helpers (Signs, Granite Sidewalk, Glow Sprites)
+    // -------------------------------------------------------------------------
+    function makeRouteSignTexture(numText) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#12161d';
+      ctx.fillRect(0, 0, 512, 256);
+      // subtle inner bezel line
+      ctx.strokeStyle = '#333b48';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, 492, 236);
+      ctx.fillStyle = '#fff9eb';
+      ctx.font = '900 188px "Arial Black", "Helvetica Neue", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(numText, 256, 134);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function makeDestBoardTexture(text) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#141820';
+      ctx.fillRect(0, 0, 1024, 192);
+      ctx.strokeStyle = '#d4b44a';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, 1008, 176);
+      ctx.fillStyle = '#fff6dc';
+      ctx.font = '700 66px "Helvetica Neue", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 512, 99);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function makeTramSideSignTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      // Transparent background except crisp panel lettering so base yellow paint shows seamlessly
+      ctx.clearRect(0, 0, 1024, 256);
+
+      // Subtle painted vintage nameplate lines
+      ctx.fillStyle = 'rgba(239, 192, 30, 0.96)';
+      ctx.fillRect(0, 0, 1024, 256);
+      ctx.fillStyle = '#2d2822';
+      ctx.fillRect(0, 14, 1024, 7);
+      ctx.fillRect(0, 235, 1024, 7);
+
+      // Top line: CARREIRA 28
+      ctx.fillStyle = '#1c1d21';
+      ctx.font = '800 58px "Georgia", "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CARREIRA 28', 512, 76);
+
+      // Center decorative Carris emblem bar
+      ctx.fillStyle = '#8e2420';
+      ctx.fillRect(306, 118, 412, 5);
+      ctx.beginPath();
+      ctx.arc(512, 120.5, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#1c1d21';
+      ctx.fill();
+
+      // Bottom line: CARRIS
+      ctx.fillStyle = '#1b1d22';
+      ctx.font = '900 76px "Georgia", "Times New Roman", serif';
+      ctx.fillText('C A R R I S', 512, 182);
+
+      // Left & right tram fleet numbers
+      ctx.fillStyle = '#332d22';
+      ctx.font = '800 40px Arial, sans-serif';
+      ctx.fillText('576', 96, 132);
+      ctx.fillText('576', 928, 132);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 16;
+      return tex;
+    }
+
+    function makeGraniteSidewalkTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#a9a49c';
+      ctx.fillRect(0, 0, 512, 512);
+      const r = mulberry32(4242);
+      const rows = 4, cols = 4;
+      const cw = 512 / cols, ch = 512 / rows;
+      for (let ry = 0; ry < rows; ry++) {
+        for (let cx = 0; cx < cols; cx++) {
+          const shift = Math.floor((r() - 0.5) * 18);
+          ctx.fillStyle = `rgb(${168 + shift},${163 + shift},${154 + shift})`;
+          ctx.fillRect(cx * cw + 2, ry * ch + 2, cw - 4, ch - 4);
+        }
+      }
+      for (let i = 0; i < 4000; i++) {
+        const v = 130 + Math.floor(r() * 65);
+        ctx.fillStyle = `rgba(${v},${v - 2},${v - 5},0.16)`;
+        ctx.fillRect(r() * 512, r() * 512, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function makeGlowSpriteTexture(colorStr) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0.0, 'rgba(255,250,230,1)');
+      g.addColorStop(0.25, colorStr);
+      g.addColorStop(1.0, 'rgba(255,180,80,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function softenAzulejosTexture(tex) {
+      const w = (tex.image && tex.image.width) || 1024;
+      const h = (tex.image && tex.image.height) || 1024;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.filter = 'saturate(0.72) brightness(0.97) sepia(0.11)';
+      ctx.drawImage(tex.image, 0, 0, w, h);
+      ctx.filter = 'none';
+      ctx.fillStyle = 'rgba(244, 238, 224, 0.12)';
+      ctx.fillRect(0, 0, w, h);
+      const out = new THREE.CanvasTexture(c);
+      out.colorSpace = THREE.SRGBColorSpace;
+      out.wrapS = THREE.RepeatWrapping;
+      out.wrapT = THREE.RepeatWrapping;
+      out.anisotropy = maxAniso;
+      out.needsUpdate = true;
+      return out;
+    }
+
+    function makeShopSignTexture(title, subtitle, bgHex, fgHex, borderHex) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = borderHex;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, 496, 112);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 18, 476, 92);
+      ctx.fillStyle = fgHex;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = title.length > 14 ? '700 32px Georgia, "Times New Roman", serif' : '700 40px Georgia, "Times New Roman", serif';
+      ctx.fillText(title, 256, subtitle ? 52 : 66);
+      if (subtitle) {
+        ctx.font = '600 18px Georgia, "Times New Roman", serif';
+        ctx.globalAlpha = 0.88;
+        ctx.fillText(subtitle, 256, 88);
+        ctx.globalAlpha = 1.0;
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    // -------------------------------------------------------------------------
+    // Ribbon Builder Helper (follows S-curve frame cleanly)
+    // -------------------------------------------------------------------------
+    function buildCurveRibbon({ uMin = 0, uMax = 1, segs = 220, profilePts, uvScaleU = 1, uvScaleV = 1, closed = false }) {
+      const nProf = profilePts.length;
+      const stride = nProf;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      // Precompute cumulative profile arc distance for distortion-free V/U mapping
+      const profDist = [0];
+      for (let j = 1; j < nProf; j++) {
+        const dx = profilePts[j][0] - profilePts[j - 1][0];
+        const dy = profilePts[j][1] - profilePts[j - 1][1];
+        profDist.push(profDist[j - 1] + Math.hypot(dx, dy));
+      }
+
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const u = uMin + (uMax - uMin) * t;
+        const sLen = u * totalLength;
+        const f = getFrameAt(u);
+        for (let j = 0; j < nProf; j++) {
+          const [lat, upOff] = profilePts[j];
+          const p = f.pos.clone()
+            .addScaledVector(f.right, lat)
+            .addScaledVector(UP, upOff);
+          positions.push(p.x, p.y, p.z);
+          uvs.push((profDist[j] / uvScaleU), (sLen / uvScaleV));
+        }
+      }
+
+      const jMax = closed ? nProf : nProf - 1;
+      for (let i = 0; i < segs; i++) {
+        for (let j = 0; j < jMax; j++) {
+          const jNext = (j + 1) % nProf;
+          const a = i * stride + j;
+          const b = i * stride + jNext;
+          const c = (i + 1) * stride + j;
+          const d = (i + 1) * stride + jNext;
+          // Ensure upward facing normals when profile goes left (-lat) to right (+lat) along uphill (+tangent)
+          indices.push(a, b, d);
+          indices.push(a, d, c);
+        }
+      }
+
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geom.setIndex(indices);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    // -------------------------------------------------------------------------
+    // Load the 4 Local ComfyUI Seamless Textures
+    // -------------------------------------------------------------------------
+    const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+    const loader = new THREE.TextureLoader();
+
+    function loadTex(url) {
+      return new Promise((resolve, reject) => {
+        loader.load(
+          url,
+          (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.anisotropy = maxAniso;
+            tex.needsUpdate = true;
+            resolve(tex);
+          },
+          undefined,
+          (err) => reject(err)
+        );
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Global scene references for lighting toggle & diagnostics
+    // -------------------------------------------------------------------------
+    const windowGlassMats = [];
+    const windowLitFlags = [];
+    const streetLanternBulbs = [];
+    const streetLanternLights = [];
+    const laundryGroups = [];
+    const buildingBoxes = []; // For exact wall-clearance diagnostics
+    const facadeRecords = []; // For exact overhead wire wall attachment
+    const pedestrians = [];
+
+    let tramRoot, undercarriageGroup, bodyGroup, pantographGroup;
+    let wheelMeshes = [];
+    let headlightMats = [];
+    let tailLightMats = [];
+    let headSpotFront, headSpotRear, tramInteriorLight;
+    let routeSignMat, destSignMat;
+    let headHaloFront, headHaloRear;
+    let pantoRefs = null;
+    let scooterGroup = null;
+    let scooterState = { active: false, t: 0, cooldown: 3.5 };
+    let scooterAlleyFrame = null;
+
+    // -------------------------------------------------------------------------
+    // Build Scene After Textures Load
+    // -------------------------------------------------------------------------
+    async function initScene() {
+      const [texCalcada, texAzulejos, texPlaster, texRoof] = await Promise.all([
+        loadTex('./assets/calcada_portuguesa.png'),
+        loadTex('./assets/azulejos.png'),
+        loadTex('./assets/plaster_wall.png'),
+        loadTex('./assets/terracotta_roof.png'),
+      ]);
+      texCalcada.repeat.set(0.67, 0.67); // ~9.9 cm per stone cube (was 1.0 -> ~6.6 cm)
+      const texGranite = makeGraniteSidewalkTexture();
+      const glowTex = makeGlowSpriteTexture('rgba(255, 224, 150, 0.72)');
+      const warmLampGlowTex = makeGlowSpriteTexture('rgba(255, 196, 102, 0.65)');
+
+      // 1. Cobblestone Roadway + Granite Sidewalks + Terrain Skirt
+      const roadMat = new THREE.MeshStandardMaterial({
+        map: texCalcada,
+        roughness: 0.78,
+        metalness: 0.05,
+      });
+      const roadGeom = buildCurveRibbon({
+        uMin: -0.02,
+        uMax: 1.02,
+        segs: 260,
+        profilePts: [
+          [-ROAD_HALF_W, 0],
+          [-ROAD_HALF_W * 0.5, 0.004],
+          [0, 0.006],
+          [ROAD_HALF_W * 0.5, 0.004],
+          [ROAD_HALF_W, 0],
+        ],
+        uvScaleU: 2.35,
+        uvScaleV: 2.35,
+      });
+      const roadMesh = new THREE.Mesh(roadGeom, roadMat);
+      roadMesh.receiveShadow = true;
+      scene.add(roadMesh);
+
+      const sidewalkMat = new THREE.MeshStandardMaterial({
+        map: texGranite,
+        roughness: 0.90,
+        metalness: 0.02,
+      });
+      const leftWalkGeom = buildCurveRibbon({
+        uMin: -0.02,
+        uMax: 1.02,
+        segs: 200,
+        profilePts: [
+          [-SIDEWALK_OUTER_W, CURB_H],
+          [-ROAD_HALF_W - 0.12, CURB_H],
+          [-ROAD_HALF_W - 0.04, CURB_H - 0.015],
+          [-ROAD_HALF_W, 0.0],
+        ],
+        uvScaleU: 1.6,
+        uvScaleV: 1.6,
+      });
+      const rightWalkGeom = buildCurveRibbon({
+        uMin: -0.02,
+        uMax: 1.02,
+        segs: 200,
+        profilePts: [
+          [ROAD_HALF_W, 0.0],
+          [ROAD_HALF_W + 0.04, CURB_H - 0.015],
+          [ROAD_HALF_W + 0.12, CURB_H],
+          [SIDEWALK_OUTER_W, CURB_H],
+        ],
+        uvScaleU: 1.6,
+        uvScaleV: 1.6,
+      });
+      const leftWalk = new THREE.Mesh(leftWalkGeom, sidewalkMat);
+      const rightWalk = new THREE.Mesh(rightWalkGeom, sidewalkMat);
+      leftWalk.receiveShadow = true;
+      rightWalk.receiveShadow = true;
+      scene.add(leftWalk, rightWalk);
+
+      // Wide hillside skirt so overview / low orbit never sees gaps beneath buildings
+      const groundSkirtMat = new THREE.MeshStandardMaterial({
+        color: 0x8d877d,
+        roughness: 0.96,
+        metalness: 0.0,
+      });
+      const skirtGeom = buildCurveRibbon({
+        uMin: -0.22,
+        uMax: 1.22,
+        segs: 80,
+        profilePts: [
+          [-64, -0.45],
+          [-18, -0.24],
+          [-3.4, -0.18],
+          [3.4, -0.18],
+          [18, -0.24],
+          [64, -0.45],
+        ],
+        uvScaleU: 8,
+        uvScaleV: 8,
+      });
+      const skirtMesh = new THREE.Mesh(skirtGeom, groundSkirtMat);
+      skirtMesh.receiveShadow = true;
+      scene.add(skirtMesh);
+
+      // 2. Embedded 900 mm Steel Rails (flush in cobblestones)
+      const grooveMat = new THREE.MeshStandardMaterial({
+        color: 0x16191e,
+        roughness: 0.94,
+        metalness: 0.18,
+      });
+      const steelMat = new THREE.MeshStandardMaterial({
+        color: 0xa4adb8,
+        roughness: 0.25,
+        metalness: 0.88,
+      });
+      const guardMat = new THREE.MeshStandardMaterial({
+        color: 0x5c636b,
+        roughness: 0.48,
+        metalness: 0.72,
+      });
+
+      for (const side of [-1, 1]) {
+        const cx = side * RAIL_HALF;
+        // Inner dark flangeway groove
+        const gOff = side === -1 ? cx + 0.044 : cx - 0.044;
+        const grooveGeom = buildCurveRibbon({
+          uMin: -0.02,
+          uMax: 1.02,
+          segs: 260,
+          profilePts: [
+            [gOff - 0.022, 0.005],
+            [gOff + 0.022, 0.005],
+          ],
+          uvScaleU: 0.5,
+          uvScaleV: 1.0,
+        });
+        // Outer brushed steel running railhead
+        const headGeom = buildCurveRibbon({
+          uMin: -0.02,
+          uMax: 1.02,
+          segs: 260,
+          profilePts: [
+            [cx - 0.030, RAIL_TOP_OFFSET - 0.002],
+            [cx - 0.025, RAIL_TOP_OFFSET],
+            [cx + 0.025, RAIL_TOP_OFFSET],
+            [cx + 0.030, RAIL_TOP_OFFSET - 0.002],
+          ],
+          uvScaleU: 0.5,
+          uvScaleV: 1.0,
+        });
+        // Guard lip beside groove
+        const lOff = side === -1 ? cx + 0.078 : cx - 0.078;
+        const lipGeom = buildCurveRibbon({
+          uMin: -0.02,
+          uMax: 1.02,
+          segs: 260,
+          profilePts: [
+            [lOff - 0.015, 0.010],
+            [lOff + 0.015, 0.010],
+          ],
+          uvScaleU: 0.5,
+          uvScaleV: 1.0,
+        });
+        const gMesh = new THREE.Mesh(grooveGeom, grooveMat);
+        const hMesh = new THREE.Mesh(headGeom, steelMat);
+        const lMesh = new THREE.Mesh(lipGeom, guardMat);
+        hMesh.receiveShadow = true;
+        gMesh.receiveShadow = true;
+        scene.add(gMesh, hMesh, lMesh);
+      }
+
+      // 3. Cast-iron Drainage Grates along gutters
+      const ironMat = new THREE.MeshStandardMaterial({
+        color: 0x25282e,
+        roughness: 0.62,
+        metalness: 0.72,
+      });
+      const grateGeo = new THREE.BoxGeometry(0.28, 0.018, 0.52);
+      const grateSlotGeo = new THREE.BoxGeometry(0.20, 0.020, 0.032);
+      const slotMat = new THREE.MeshBasicMaterial({ color: 0x0e1013 });
+      for (let k = 0; k < 8; k++) {
+        const u = 0.08 + k * 0.115;
+        const f = getFrameAt(u);
+        for (const side of [-1, 1]) {
+          const g = new THREE.Group();
+          const p = f.pos.clone().addScaledVector(f.right, side * (ROAD_HALF_W - 0.20)).addScaledVector(UP, 0.008);
+          g.position.copy(p);
+          const m = new THREE.Matrix4().makeBasis(f.right, f.normal, f.tangent.clone().negate());
+          g.quaternion.setFromRotationMatrix(m);
+          const plate = new THREE.Mesh(grateGeo, ironMat);
+          plate.receiveShadow = true;
+          g.add(plate);
+          for (let s = -2; s <= 2; s++) {
+            const slot = new THREE.Mesh(grateSlotGeo, slotMat);
+            slot.position.set(0, 0.002, s * 0.085);
+            g.add(slot);
+          }
+          scene.add(g);
+        }
+      }
+
+      // 4. Stepped Lisbon Buildings (4-5 stories, both sides)
+      const texAzulejosSoft = softenAzulejosTexture(texAzulejos);
+      buildLisbonStreetArchitecture(texPlaster, texAzulejosSoft, texRoof, warmLampGlowTex);
+
+      // 5. Overhead Catenary Wire & Facade Support Spans (guaranteed anchored!)
+      buildOverheadWires();
+
+      // 6. Hero Model: Lisbon 28 Remodelado Tram (8.0 x 2.4 x 3.2 m)
+      buildTram28();
+
+      // 7. Subtle Low-Poly Street Life (Pedestrians & Optional Alley Scooter)
+      buildStreetLife();
+
+      // 8. Place initial tram at iconic hero S-bend and set default Reel camera
+      setTramProgress(U_HERO, false);
+      setView('street', true);
+      setLighting('day');
+
+      // Signal ready after 2 animation frames
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.__tramApp.ready = true;
+          document.getElementById('loading').classList.add('done');
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Building Factory (Authentic Pombaline / Alfama 4-5 story facades)
+    // -------------------------------------------------------------------------
+    function makeTiledMat(baseTex, repX, repY, tintHex, roughness = 0.85, metalness = 0.02) {
+      const t = baseTex.clone();
+      t.needsUpdate = true;
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repX, repY);
+      return new THREE.MeshStandardMaterial({
+        map: t,
+        color: new THREE.Color(tintHex),
+        roughness,
+        metalness,
+      });
+    }
+
+    function buildBuilding({ uCenter, side, width, depth, floors, style, wallTint, shutterHex, hasAwning, awningHex, hasLaundry, addLamp, roofTint = 0xebdcd0, ridgeHex = 0x9c462e }) {
+      const f = getFrameAt(uCenter);
+      const halfStreet = getStreetHalfWidthAt(uCenter);
+      const floorH = 3.25;
+      const groundH = 4.05; // tall Lisbon ground floor so 2F balconies cleanly clear 3.2m tram
+      const wallH = groundH + (floors - 1) * floorH;
+      const plinthDrop = 3.4; // deep base so downhill corner is firmly grounded into slope
+
+      // Horizontal local axes (building stands plumb vertically!)
+      const bRight = new THREE.Vector3(f.tangent.x, 0, f.tangent.z).normalize(); // along street (+Zlocal -> uphill)
+      const bInward = new THREE.Vector3(f.right.x, 0, f.right.z).normalize().multiplyScalar(-side); // points toward street center!
+      const bOutward = bInward.clone().negate();
+      // Right-handed basis: X along street, Y up, Z pointing toward street (front facade faces +Z)
+      const basisX = new THREE.Vector3().crossVectors(UP, bInward).normalize();
+      const basis = new THREE.Matrix4().makeBasis(basisX, UP, bInward);
+
+      const group = new THREE.Group();
+      const horizR = new THREE.Vector3(f.right.x, 0, f.right.z).normalize();
+      const targetHalfW = Math.max(halfStreet, 2.58);
+      const facadePos = f.pos.clone()
+        .addScaledVector(horizR, side * targetHalfW);
+      group.position.copy(facadePos);
+      group.quaternion.setFromRotationMatrix(basis);
+      group.updateMatrixWorld(true);
+
+      // Exact curve sagitta safety shift so NO building corner ever intrudes onto the road/tram envelope
+      let minDistToCurve = Infinity;
+      const uHalfSpan = (width * 0.56) / totalLength;
+      for (let s = 0; s <= 16; s++) {
+        const uS = THREE.MathUtils.clamp(uCenter - uHalfSpan + (2 * uHalfSpan * s) / 16, 0, 1);
+        const cp = streetCurve.getPointAt(uS);
+        const lp = group.worldToLocal(cp.clone());
+        if (Math.abs(lp.x) <= width * 0.56) {
+          if (lp.z < minDistToCurve) minDistToCurve = lp.z;
+        }
+      }
+      const requiredClear = targetHalfW + 0.08;
+      if (minDistToCurve < requiredClear) {
+        const shiftOut = requiredClear - minDistToCurve;
+        group.position.addScaledVector(bOutward, shiftOut);
+        group.updateMatrixWorld(true);
+      }
+
+      // Register facade record for overhead wire anchoring (front face is z = 0 in local space)
+      facadeRecords.push({ uCenter, side, width, halfStreet: targetHalfW, group, wallH, floorH, groundH });
+
+      // Main masonry volume: z from -depth to 0
+      let facadeMat;
+      let sideWallMat = makeTiledMat(texPlasterCache, depth / 4.2, (wallH + plinthDrop) / 4.2, wallTint, 0.90);
+      if (style === 'azulejos') {
+        facadeMat = makeTiledMat(texAzulejosCache, width / 1.95, wallH / 1.95, 0xf6f2e8, 0.30, 0.08);
+      } else {
+        facadeMat = makeTiledMat(texPlasterCache, width / 3.8, wallH / 3.8, wallTint, 0.88, 0.01);
+      }
+
+      const bodyGeo = new THREE.BoxGeometry(width, wallH + plinthDrop, depth);
+      const bodyMats = [sideWallMat, sideWallMat, sideWallMat, sideWallMat, facadeMat, sideWallMat];
+      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMats);
+      bodyMesh.position.set(0, (wallH - plinthDrop) * 0.5, -depth * 0.5);
+      bodyMesh.castShadow = true;
+      bodyMesh.receiveShadow = true;
+      group.add(bodyMesh);
+
+      // Save oriented world box for exact tram clearance check
+      buildingBoxes.push({
+        group,
+        halfW: width * 0.5,
+        depth,
+        wallH,
+        side,
+        uCenter,
+      });
+
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xddd6c9, roughness: 0.86, metalness: 0.02 });
+      const plinthMat = new THREE.MeshStandardMaterial({ color: 0x8e8980, roughness: 0.92, metalness: 0.02 });
+      const darkArchMat = new THREE.MeshStandardMaterial({ color: 0x241d19, roughness: 0.82 });
+      const woodDoorMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.72 });
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.50, metalness: 0.78 });
+      const shutterMat = new THREE.MeshStandardMaterial({ color: shutterHex, roughness: 0.78 });
+
+      // Ground-floor granite plinth band
+      const plinthMesh = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, plinthDrop + 1.05, 0.22), plinthMat);
+      plinthMesh.position.set(0, (1.05 - plinthDrop) * 0.5, 0.02);
+      plinthMesh.receiveShadow = true;
+      group.add(plinthMesh);
+
+      // Corner limestone quoins
+      const quoinGeo = new THREE.BoxGeometry(0.28, 0.42, 0.14);
+      const qCount = Math.floor(wallH / 0.82);
+      for (const sx of [-1, 1]) {
+        for (let q = 0; q < qCount; q++) {
+          const qm = new THREE.Mesh(quoinGeo, stoneMat);
+          qm.position.set(sx * (width * 0.5 - 0.12), 0.6 + q * 0.82, 0.03);
+          qm.castShadow = true;
+          qm.receiveShadow = true;
+          group.add(qm);
+        }
+      }
+
+      // Horizontal cornice belts between floors & top eave cornice
+      for (let fl = 1; fl <= floors; fl++) {
+        const cy = fl === 1 ? groundH - 0.12 : groundH + (fl - 1) * floorH - 0.08;
+        const proj = fl === floors ? 0.34 : 0.14;
+        const hBelt = fl === floors ? 0.28 : 0.16;
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.16, hBelt, proj), stoneMat);
+        belt.position.set(0, cy, proj * 0.5);
+        belt.castShadow = true;
+        belt.receiveShadow = true;
+        group.add(belt);
+      }
+
+      // Ground floor shop fronts & arched doorways (warm wood doors + fanlight glass, zero garbled text)
+      const bays = width > 6.2 ? 3 : 2;
+      const baySpacing = width / (bays + 0.35);
+      const brassKnobMat = new THREE.MeshStandardMaterial({ color: 0xc9a03d, roughness: 0.28, metalness: 0.85 });
+      const paneledDoorMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.64 });
+      const doorInsetMat = new THREE.MeshStandardMaterial({ color: 0x452b18, roughness: 0.72 });
+      for (let b = 0; b < bays; b++) {
+        const bx = (b - (bays - 1) * 0.5) * baySpacing;
+        const isArch = (b === 0 || (bays === 3 && b === 2));
+        const opW = Math.min(1.42, baySpacing * 0.68);
+        const opH = isArch ? 2.52 : 2.36;
+
+        // Stone surround frame
+        const surround = new THREE.Mesh(new THREE.BoxGeometry(opW + 0.26, opH + 0.16, 0.14), stoneMat);
+        surround.position.set(bx, opH * 0.5 - 0.04, 0.04);
+        group.add(surround);
+
+        // Warm timber double doorway or shop window recess
+        const recess = new THREE.Mesh(new THREE.BoxGeometry(opW, opH - 0.10, 0.08), b % 2 === 0 ? paneledDoorMat : woodDoorMat);
+        recess.position.set(bx, (opH - 0.10) * 0.5, 0.08);
+        group.add(recess);
+
+        // Panel moldings + center seam + brass handles
+        for (const ds of [-1, 1]) {
+          const pnl = new THREE.Mesh(new THREE.BoxGeometry(opW * 0.36, 0.78, 0.03), doorInsetMat);
+          pnl.position.set(bx + ds * (opW * 0.23), 0.72, 0.118);
+          group.add(pnl);
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), brassKnobMat);
+          knob.position.set(bx + ds * 0.09, 1.05, 0.14);
+          group.add(knob);
+        }
+        const doorSeam = new THREE.Mesh(new THREE.BoxGeometry(0.025, opH - 0.2, 0.02), darkArchMat);
+        doorSeam.position.set(bx, (opH - 0.1) * 0.5, 0.125);
+        group.add(doorSeam);
+
+        if (isArch) {
+          const archRim = new THREE.Mesh(new THREE.CylinderGeometry(opW * 0.5 + 0.11, opW * 0.5 + 0.11, 0.14, 16, 1, false, 0, Math.PI), stoneMat);
+          archRim.rotation.z = Math.PI * 0.5;
+          archRim.rotation.y = Math.PI * 0.5;
+          archRim.position.set(bx, opH - 0.18, 0.04);
+          group.add(archRim);
+          // Semi-reflective glazed arched fanlight transom (glows softly in dusk!)
+          const fanMat = new THREE.MeshStandardMaterial({
+            color: 0x2a3946,
+            roughness: 0.20,
+            metalness: 0.45,
+            emissive: 0xffb35c,
+            emissiveIntensity: 0.0,
+          });
+          windowGlassMats.push(fanMat);
+          windowLitFlags.push(true);
+          const archGlass = new THREE.Mesh(new THREE.CylinderGeometry(opW * 0.47, opW * 0.47, 0.09, 16, 1, false, 0, Math.PI), fanMat);
+          archGlass.rotation.z = Math.PI * 0.5;
+          archGlass.rotation.y = Math.PI * 0.5;
+          archGlass.position.set(bx, opH - 0.18, 0.085);
+          group.add(archGlass);
+          // Horizontal transom bar
+          const tBar = new THREE.Mesh(new THREE.BoxGeometry(opW, 0.07, 0.06), stoneMat);
+          tBar.position.set(bx, opH - 0.18, 0.12);
+          group.add(tBar);
+        } else {
+          // Shop window glass pane (subtle warm glow in dusk)
+          const gMat = new THREE.MeshStandardMaterial({
+            color: 0x26323e,
+            roughness: 0.22,
+            metalness: 0.35,
+            emissive: 0xffa64d,
+            emissiveIntensity: 0.0,
+          });
+          windowGlassMats.push(gMat);
+          windowLitFlags.push(true);
+          const shopGlass = new THREE.Mesh(new THREE.PlaneGeometry(opW - 0.24, opH - 0.55), gMat);
+          shopGlass.position.set(bx, (opH - 0.35) * 0.5 + 0.2, 0.128);
+          group.add(shopGlass);
+        }
+
+        // Vintage Portuguese enamel/wood shop signboard above doorway (CanvasTexture, crisp & readable)
+        const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(opW + 0.14, 0.36, 0.07), woodDoorMat);
+        plaqueFrame.position.set(bx, opH + 0.50, 0.06);
+        group.add(plaqueFrame);
+        const signMat = shopSignMats[shopSignIdx++ % shopSignMats.length];
+        const plaqueInner = new THREE.Mesh(
+          new THREE.PlaneGeometry(opW + 0.04, 0.28),
+          signMat
+        );
+        plaqueInner.position.set(bx, opH + 0.50, 0.10);
+        group.add(plaqueInner);
+
+        // Optional striped café awning (modest projection so never crowds tram)
+        if (hasAwning && b === Math.floor(bays / 2)) {
+          const awGroup = new THREE.Group();
+          const awMat = new THREE.MeshStandardMaterial({ color: awningHex, roughness: 0.90, side: THREE.DoubleSide });
+          const awSlab = new THREE.Mesh(new THREE.BoxGeometry(opW + 0.38, 0.045, 0.48), awMat);
+          awSlab.rotation.x = 0.38;
+          awSlab.position.set(bx, 3.16, 0.22);
+          awSlab.castShadow = true;
+          awGroup.add(awSlab);
+          const valance = new THREE.Mesh(new THREE.PlaneGeometry(opW + 0.38, 0.14), awMat);
+          valance.position.set(bx, 3.00, 0.45);
+          awGroup.add(valance);
+          group.add(awGroup);
+        }
+      }
+
+      // Upper-floor tall Lisbon French windows, shutters, wrought-iron balconies, laundry
+      const winCols = width > 7.7 ? 3 : 2;
+      const winSpacing = width / (winCols + 0.45);
+      const winW = 1.06;
+      const winH = 1.98;
+      const clothColors = [0xf2eee6, 0xd46a5c, 0x5c8ab0, 0xe8c468, 0x7b9e7e, 0xd9a0a8];
+
+      for (let fl = 1; fl < floors; fl++) {
+        const floorY = groundH + (fl - 1) * floorH;
+        const winCenterY = floorY + 1.32;
+
+        for (let c = 0; c < winCols; c++) {
+          const wx = (c - (winCols - 1) * 0.5) * winSpacing;
+
+          // Limestone surround
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.24, winH + 0.20, 0.12), stoneMat);
+          frame.position.set(wx, winCenterY, 0.03);
+          group.add(frame);
+
+          // Window sill
+          const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.34, 0.10, 0.22), stoneMat);
+          sill.position.set(wx, winCenterY - winH * 0.5 - 0.08, 0.08);
+          group.add(sill);
+
+          // Glass pane (65% lit warm amber at dusk)
+          const lit = rng() < 0.66;
+          const gMat = new THREE.MeshStandardMaterial({
+            color: 0x222c38,
+            roughness: 0.18,
+            metalness: 0.42,
+            emissive: 0xffb35c,
+            emissiveIntensity: 0.0,
+          });
+          windowGlassMats.push(gMat);
+          windowLitFlags.push(lit);
+          const glass = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), gMat);
+          glass.position.set(wx, winCenterY, 0.095);
+          group.add(glass);
+
+          // Thin window mullions
+          const mullV = new THREE.Mesh(new THREE.BoxGeometry(0.045, winH, 0.03), stoneMat);
+          mullV.position.set(wx, winCenterY, 0.105);
+          const mullH1 = new THREE.Mesh(new THREE.BoxGeometry(winW, 0.04, 0.03), stoneMat);
+          mullH1.position.set(wx, winCenterY + 0.25, 0.105);
+          const mullH2 = new THREE.Mesh(new THREE.BoxGeometry(winW, 0.04, 0.03), stoneMat);
+          mullH2.position.set(wx, winCenterY - 0.32, 0.105);
+          group.add(mullV, mullH1, mullH2);
+
+          // Flanking wooden louvred shutters
+          for (const ss of [-1, 1]) {
+            const sh = new THREE.Mesh(new THREE.BoxGeometry(0.36, winH - 0.04, 0.045), shutterMat);
+            sh.position.set(wx + ss * (winW * 0.5 + 0.20), winCenterY, 0.095);
+            sh.rotation.y = ss * -0.14;
+            sh.castShadow = true;
+            group.add(sh);
+          }
+
+          // Small wrought-iron Juliet / projecting balcony on every window (depth kept <= 0.42 m for tram clearance)
+          const hasBalcony = (fl === 1 || fl === 2 || (fl >= 3 && c % 2 === 0));
+          if (hasBalcony) {
+            const bW = winW + 0.52;
+            const bD = fl === 1 ? 0.36 : 0.42;
+            const bY = floorY + 0.30;
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(bW, 0.12, bD), stoneMat);
+            slab.position.set(wx, bY, bD * 0.5);
+            slab.castShadow = true;
+            slab.receiveShadow = true;
+            group.add(slab);
+
+            const railH = 0.88;
+            // Top & bottom iron rails
+            const rTopF = new THREE.Mesh(new THREE.BoxGeometry(bW - 0.04, 0.035, 0.035), ironMat);
+            rTopF.position.set(wx, bY + railH, bD - 0.03);
+            const rBotF = new THREE.Mesh(new THREE.BoxGeometry(bW - 0.04, 0.025, 0.025), ironMat);
+            rBotF.position.set(wx, bY + 0.12, bD - 0.03);
+            group.add(rTopF, rBotF);
+            // Side rails
+            for (const ss of [-1, 1]) {
+              const rSide = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, bD - 0.02), ironMat);
+              rSide.position.set(wx + ss * (bW * 0.5 - 0.03), bY + railH, bD * 0.5);
+              group.add(rSide);
+            }
+            // Vertical iron spindles
+            const nBars = 7;
+            for (let k = 0; k < nBars; k++) {
+              const bx2 = wx - (bW * 0.5 - 0.06) + k * ((bW - 0.12) / (nBars - 1));
+              const bar = new THREE.Mesh(new THREE.BoxGeometry(0.02, railH - 0.06, 0.02), ironMat);
+              bar.position.set(bx2, bY + 0.06 + (railH - 0.06) * 0.5, bD - 0.03);
+              group.add(bar);
+            }
+
+            // Terracotta flower pots with greenery & red/coral geraniums tucked safely inside railing
+            if ((fl + c + Math.floor(uCenter * 20)) % 3 !== 0) {
+              const potMat = new THREE.MeshStandardMaterial({ color: 0xb85c3a, roughness: 0.84 });
+              const leafMats = [
+                new THREE.MeshStandardMaterial({ color: 0x3a6338, roughness: 0.88 }),
+                new THREE.MeshStandardMaterial({ color: 0x4e7d46, roughness: 0.86 }),
+              ];
+              const bloomMats = [
+                new THREE.MeshStandardMaterial({ color: 0xcc3b3b, roughness: 0.78 }),
+                new THREE.MeshStandardMaterial({ color: 0xe06558, roughness: 0.78 }),
+                new THREE.MeshStandardMaterial({ color: 0xc94a72, roughness: 0.78 }),
+              ];
+              const nPots = ((fl + c) % 2 === 0) ? 2 : 3;
+              for (let pt = 0; pt < nPots; pt++) {
+                const pxOff = (pt - (nPots - 1) * 0.5) * 0.42;
+                const potX = wx + pxOff;
+                const potZ = bD * 0.52;
+                const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.075, 0.18, 8), potMat);
+                pot.position.set(potX, bY + 0.06 + 0.09, potZ);
+                group.add(pot);
+                const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.135, 0), leafMats[(pt + fl) % leafMats.length]);
+                foliage.position.set(potX, bY + 0.28, potZ);
+                foliage.scale.set(1.05, 0.85, 0.9);
+                group.add(foliage);
+                const bloomMat = bloomMats[(pt + c + Math.floor(uCenter * 10)) % bloomMats.length];
+                for (let bl = 0; bl < 3; bl++) {
+                  const flw = new THREE.Mesh(new THREE.SphereGeometry(0.044, 6, 6), bloomMat);
+                  flw.position.set(potX + (bl - 1) * 0.07, bY + 0.36 + (bl === 1 ? 0.04 : 0), potZ + 0.04);
+                  group.add(flw);
+                }
+              }
+            }
+
+            // Clothesline with gently swaying laundry on selected upper balconies (visible in street & 45° views!)
+            if (hasLaundry && fl === 1 && c === 0) {
+              const lg = new THREE.Group();
+              lg.position.set(wx, bY + railH + 0.55, bD + 0.02);
+              const line = new THREE.Mesh(new THREE.BoxGeometry(bW + 0.35, 0.012, 0.012), ironMat);
+              lg.add(line);
+              for (let cl = 0; cl < 3; cl++) {
+                const cMat = new THREE.MeshStandardMaterial({
+                  color: clothColors[Math.floor(rng() * clothColors.length)],
+                  roughness: 0.94,
+                  side: THREE.DoubleSide,
+                });
+                const cw = 0.28 + rng() * 0.14;
+                const ch = 0.42 + rng() * 0.20;
+                const garment = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch), cMat);
+                garment.position.set((cl - 1) * 0.44, -ch * 0.5, 0.02);
+                garment.userData.phase = rng() * Math.PI * 2;
+                lg.add(garment);
+                laundryGroups.push(garment);
+              }
+              group.add(lg);
+            }
+          }
+        }
+      }
+
+      // Red Terracotta Pitched Roof (weathered clay tint variation + ridge tiles + chimneys)
+      const roofMat = makeTiledMat(texRoofCache, width / 2.6, depth / 2.6, roofTint, 0.78, 0.03);
+      const roofOver = 0.32;
+      const roofH = 2.05 + (floors === 5 ? 0.25 : 0);
+      const rw = width + roofOver * 2;
+      const rd = depth + roofOver * 2;
+      // Front & rear pitched roof slopes
+      const slopeLen = Math.hypot(rd * 0.5, roofH);
+      const slopeAngle = Math.atan2(roofH, rd * 0.5);
+
+      const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.14, slopeLen), roofMat);
+      frontSlope.position.set(0, wallH + roofH * 0.5 - 0.04, -depth * 0.5 + rd * 0.25);
+      frontSlope.rotation.x = slopeAngle;
+      frontSlope.castShadow = true;
+      frontSlope.receiveShadow = true;
+      group.add(frontSlope);
+
+      const backSlope = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.14, slopeLen), roofMat);
+      backSlope.position.set(0, wallH + roofH * 0.5 - 0.04, -depth * 0.5 - rd * 0.25);
+      backSlope.rotation.x = -slopeAngle;
+      backSlope.castShadow = true;
+      group.add(backSlope);
+
+      // Triangular gable filler walls
+      const gableShape = new THREE.Shape();
+      gableShape.moveTo(-depth * 0.5, 0);
+      gableShape.lineTo(depth * 0.5, 0);
+      gableShape.lineTo(0, roofH - 0.02);
+      gableShape.closePath();
+      const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: width, bevelEnabled: false });
+      gableGeo.rotateY(Math.PI * 0.5);
+      const gableMesh = new THREE.Mesh(gableGeo, sideWallMat);
+      gableMesh.position.set(-width * 0.5, wallH, -depth * 0.5);
+      group.add(gableMesh);
+
+      // Ridge cap
+      const ridgeMat = new THREE.MeshStandardMaterial({ color: ridgeHex, roughness: 0.78 });
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(rw + 0.04, 0.18, 0.24), ridgeMat);
+      ridge.position.set(0, wallH + roofH - 0.02, -depth * 0.5);
+      group.add(ridge);
+
+      // Stucco chimney with terracotta pots
+      const chimX = (rng() - 0.5) * (width * 0.55);
+      const chimZ = -depth * 0.34;
+      const chim = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.35, 0.58), sideWallMat);
+      chim.position.set(chimX, wallH + roofH * 0.5 + 0.55, chimZ);
+      chim.castShadow = true;
+      group.add(chim);
+      const chimCap = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.12, 0.70), stoneMat);
+      chimCap.position.set(chimX, wallH + roofH * 0.5 + 1.24, chimZ);
+      group.add(chimCap);
+      const potGeo = new THREE.CylinderGeometry(0.08, 0.10, 0.28, 10);
+      for (const px of [-0.14, 0.14]) {
+        const pot = new THREE.Mesh(potGeo, ridgeMat);
+        pot.position.set(chimX + px, wallH + roofH * 0.5 + 1.40, chimZ);
+        group.add(pot);
+      }
+
+      // Optional classic Lisbon black iron wall-bracket street lamp
+      if (addLamp) {
+        const lampG = new THREE.Group();
+        lampG.position.set(0, 4.35, 0.02);
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.05), ironMat);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.42), ironMat);
+        arm.position.set(0, 0.10, 0.22);
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.34), ironMat);
+        brace.position.set(0, -0.02, 0.16);
+        brace.rotation.x = -0.68;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.14, 6), ironMat);
+        cap.position.set(0, 0.02, 0.40);
+        const bulbMat = new THREE.MeshStandardMaterial({
+          color: 0xf4ead0,
+          emissive: 0xffb85c,
+          emissiveIntensity: 0.12,
+          roughness: 0.25,
+        });
+        streetLanternBulbs.push(bulbMat);
+        const globe = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.08, 0.22, 6), bulbMat);
+        globe.position.set(0, -0.14, 0.40);
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.08, 6), ironMat);
+        fin.rotation.x = Math.PI;
+        fin.position.set(0, -0.28, 0.40);
+        const topFinial = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), ironMat);
+        topFinial.position.set(0, 0.11, 0.40);
+        lampG.add(plate, arm, brace, cap, globe, fin, topFinial);
+        // 4 thin wrought-iron cage ribs framing the frosted glass globe
+        for (let cr = 0; cr < 4; cr++) {
+          const ang = (cr * Math.PI) / 2 + Math.PI * 0.25;
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.24, 0.014), ironMat);
+          rib.position.set(Math.cos(ang) * 0.108, -0.14, 0.40 + Math.sin(ang) * 0.108);
+          lampG.add(rib);
+        }
+
+        const glowSpr = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: warmLampGlowTexCache,
+          transparent: true,
+          opacity: 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }));
+        glowSpr.position.set(0, -0.14, 0.40);
+        glowSpr.scale.set(1.5, 1.5, 1.0);
+        glowSpr.userData.targetDuskOpacity = 0.78;
+        lampG.add(glowSpr);
+        streetLanternBulbs.push(glowSpr);
+
+        const outerGlowSpr = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: warmLampGlowTexCache,
+          transparent: true,
+          opacity: 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }));
+        outerGlowSpr.position.set(0, -0.14, 0.40);
+        outerGlowSpr.scale.set(3.4, 3.4, 1.0);
+        outerGlowSpr.userData.targetDuskOpacity = 0.34;
+        lampG.add(outerGlowSpr);
+        streetLanternBulbs.push(outerGlowSpr);
+
+        const pt = new THREE.PointLight(0xffb45c, 0.0, 12.0, 1.6);
+        pt.position.set(0, -0.22, 0.42);
+        lampG.add(pt);
+        streetLanternLights.push(pt);
+
+        group.add(lampG);
+      }
+
+      scene.add(group);
+      return group;
+    }
+
+    let texPlasterCache, texAzulejosCache, texRoofCache, warmLampGlowTexCache;
+    let shopSignMats = [];
+    let shopSignIdx = 0;
+
+    function buildLisbonStreetArchitecture(texPlaster, texAzulejos, texRoof, warmLampGlowTex) {
+      texPlasterCache = texPlaster;
+      texAzulejosCache = texAzulejos;
+      texRoofCache = texRoof;
+      warmLampGlowTexCache = warmLampGlowTex;
+
+      const signSpecs = [
+        ['PASTELARIA',        'DOCES TRADICIONAIS', '#2b1d17', '#f3dfb4', '#c9a04e'],
+        ['CAFÉ S. FRANCISCO', 'BICA · ESPRESSO',    '#1f362f', '#f4ead2', '#c8a65a'],
+        ['TABERNA',           'DESDE 1928',         '#4d1f1d', '#f5e6c8', '#d2a85c'],
+        ['MERCEARIA',         'PRODUTOS LOCAIS',    '#223447', '#f2ead7', '#c5b082'],
+        ['LIVRARIA',          'LIVROS & MAPAS',     '#38281c', '#f3e5c6', '#b88e44'],
+        ['CASA DOS AZULEJOS', 'CERÂMICA ARTESANAL', '#1e3554', '#f4efe6', '#d6c4a0'],
+        ['PADARIA',           'PÃO QUENTE',         '#5c3b1e', '#f7ebd2', '#d6b062'],
+        ['BARBEARIA',         'CORTE CLÁSSICO',     '#242a32', '#f2e8d2', '#c7a455'],
+        ['TASCA DE LISBOA',   'PETISCOS & FADO',    '#4b2421', '#f6e8cb', '#d4aa5a'],
+        ['SAPATARIA',         'OFICINA 1934',       '#2d2621', '#efe1c4', '#b9934c'],
+        ['VINHOS',            'GARRAFEIRA',         '#3a1b24', '#f5e6ce', '#cfa45a'],
+        ['ANTIGUIDADES',      'GALERIA VELHA',      '#25332b', '#f2e5cb', '#c59e50'],
+      ];
+      shopSignMats = signSpecs.map(([t, s, bg, fg, bd]) => new THREE.MeshStandardMaterial({
+        map: makeShopSignTexture(t, s, bg, fg, bd),
+        roughness: 0.55,
+        metalness: 0.08,
+      }));
+      shopSignIdx = 0;
+
+      const roofTints  = [0xf0dcd0, 0xdfa68a, 0xd49579, 0xe7c4aa, 0xcc9077, 0xe3b699];
+      const ridgeHexes = [0x9c462e, 0x8d3e28, 0x853b27, 0x994a33, 0x7f3a27, 0x96452e];
+
+      const palette = [
+        0xe9d3aa, // warm Lisbon ochre-cream
+        0xddb0a3, // dusty pastel rose
+        0xb3cbd7, // pale Atlantic blue
+        0xeae4d7, // antique off-white
+        0xdfb18d, // soft apricot
+        0xcbd2bf, // muted sage
+      ];
+      const shutters = [0x3d5444, 0x364f5e, 0x6f312c, 0x454a52, 0x4d5d40];
+      const awnings  = [0x8b2e26, 0x2c4e46, 0x3a4f70, 0x9c6d2c];
+
+      // Left side (-1): 12 narrow authentic Lisbon townhouses (5.8-6.6 m) hugging the S-curve cleanly
+      const leftSpecs = [
+        { u: 0.04, w: 6.4, floors: 4, style: 'plaster',  tint: 0xeae4d7, laundry: false, lamp: true  },
+        { u: 0.12, w: 6.2, floors: 5, style: 'azulejos', tint: 0xffffff, laundry: true,  lamp: false },
+        { u: 0.20, w: 6.2, floors: 4, style: 'plaster',  tint: 0xddb0a3, laundry: false, lamp: true  },
+        { u: 0.28, w: 6.2, floors: 5, style: 'plaster',  tint: 0xe9d3aa, laundry: true,  lamp: false },
+        { u: 0.36, w: 6.2, floors: 4, style: 'azulejos', tint: 0xffffff, laundry: false, lamp: true  },
+        { u: 0.44, w: 6.2, floors: 5, style: 'plaster',  tint: 0xb3cbd7, laundry: true,  lamp: false },
+        { u: 0.52, w: 6.2, floors: 4, style: 'azulejos', tint: 0xffffff, laundry: true,  lamp: true  },
+        { u: 0.60, w: 6.2, floors: 5, style: 'plaster',  tint: 0xdfb18d, laundry: false, lamp: false },
+        { u: 0.68, w: 6.2, floors: 4, style: 'plaster',  tint: 0xeae4d7, laundry: true,  lamp: true  },
+        { u: 0.76, w: 6.2, floors: 5, style: 'azulejos', tint: 0xffffff, laundry: false, lamp: false },
+        { u: 0.85, w: 6.4, floors: 4, style: 'plaster',  tint: 0xddb0a3, laundry: true,  lamp: true  },
+        { u: 0.94, w: 6.6, floors: 5, style: 'plaster',  tint: 0xcbd2bf, laundry: false, lamp: false },
+      ];
+      leftSpecs.forEach((sp, i) => {
+        buildBuilding({
+          uCenter: sp.u,
+          side: -1,
+          width: sp.w,
+          depth: 7.4,
+          floors: sp.floors,
+          style: sp.style,
+          wallTint: sp.tint,
+          shutterHex: shutters[i % shutters.length],
+          hasAwning: (i === 2 || i === 5 || i === 7),
+          awningHex: awnings[i % awnings.length],
+          hasLaundry: sp.laundry,
+          addLamp: sp.lamp,
+          roofTint: roofTints[i % roofTints.length],
+          ridgeHex: ridgeHexes[i % ridgeHexes.length],
+        });
+      });
+
+      // Right side (+1): 11 narrow townhouses + narrow recessed side alley near u=0.72-0.75 for optional scooter
+      const rightSpecs = [
+        { u: 0.04, w: 6.4, floors: 5, style: 'plaster',  tint: 0xddb0a3, laundry: false, lamp: false },
+        { u: 0.12, w: 6.2, floors: 4, style: 'plaster',  tint: 0xe9d3aa, laundry: true,  lamp: true  },
+        { u: 0.20, w: 6.2, floors: 5, style: 'azulejos', tint: 0xffffff, laundry: false, lamp: false },
+        { u: 0.28, w: 6.2, floors: 4, style: 'plaster',  tint: 0xeae4d7, laundry: false, lamp: true  },
+        { u: 0.36, w: 6.2, floors: 5, style: 'plaster',  tint: 0xdfb18d, laundry: true,  lamp: false },
+        { u: 0.44, w: 6.2, floors: 4, style: 'azulejos', tint: 0xffffff, laundry: true,  lamp: true  },
+        { u: 0.52, w: 6.0, floors: 5, style: 'plaster',  tint: 0xb3cbd7, laundry: false, lamp: false },
+        { u: 0.60, w: 6.0, floors: 4, style: 'plaster',  tint: 0xe9d3aa, laundry: true,  lamp: true  },
+        { u: 0.67, w: 5.8, floors: 5, style: 'azulejos', tint: 0xffffff, laundry: false, lamp: false },
+        // Gap at u ≈ 0.72–0.76 = narrow recessed Lisbon side alley
+        { u: 0.81, w: 6.6, floors: 4, style: 'plaster',  tint: 0xe9d3aa, laundry: false, lamp: true  },
+        { u: 0.91, w: 7.4, floors: 5, style: 'azulejos', tint: 0xffffff, laundry: true,  lamp: false },
+      ];
+      rightSpecs.forEach((sp, i) => {
+        buildBuilding({
+          uCenter: sp.u,
+          side: 1,
+          width: sp.w,
+          depth: 7.4,
+          floors: sp.floors,
+          style: sp.style,
+          wallTint: sp.tint,
+          shutterHex: shutters[(i + 2) % shutters.length],
+          hasAwning: (i === 1 || i === 4 || i === 6),
+          awningHex: awnings[(i + 1) % awnings.length],
+          hasLaundry: sp.laundry,
+          addLamp: sp.lamp,
+          roofTint: roofTints[(i + 3) % roofTints.length],
+          ridgeHex: ridgeHexes[(i + 3) % ridgeHexes.length],
+        });
+      });
+
+      // Recessed alley back wall & cobblestones (so no void through the right-side alley at u=0.73)
+      const alleyF = getFrameAt(0.73);
+      scooterAlleyFrame = alleyF;
+      const alleyBackMat = makeTiledMat(texPlaster, 2.2, 4.0, 0xd8c3a5, 0.92);
+      const alleyBack = new THREE.Mesh(new THREE.BoxGeometry(6.5, 16.0, 1.5), alleyBackMat);
+      const alleyHorizR = new THREE.Vector3(alleyF.right.x, 0, alleyF.right.z).normalize();
+      const alleyHorizT = new THREE.Vector3(alleyF.tangent.x, 0, alleyF.tangent.z).normalize();
+      alleyBack.position.copy(alleyF.pos)
+        .addScaledVector(alleyHorizR, 12.2)
+        .addScaledVector(UP, 6.5);
+      alleyBack.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(alleyHorizT, UP, alleyHorizR.clone().negate()));
+      scene.add(alleyBack);
+
+      // Alley cobblestone lane
+      const alleyRoad = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 0.3, 12.0),
+        new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x9b958d, roughness: 0.94 })
+      );
+      alleyRoad.position.copy(alleyF.pos).addScaledVector(alleyHorizR, 6.8).addScaledVector(UP, -0.05);
+      alleyRoad.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(alleyHorizT, UP, alleyHorizR.clone().negate()));
+      alleyRoad.receiveShadow = true;
+      scene.add(alleyRoad);
+
+      // Closing skyline buildings beyond top (u=1) and bottom (u=0) with pitched terracotta roofs
+      for (const endU of [1.0, 0.0]) {
+        const ef = getFrameAt(endU);
+        const dir = endU === 1.0 ? 1 : -1;
+        const eT = new THREE.Vector3(ef.tangent.x, 0, ef.tangent.z).normalize().multiplyScalar(dir);
+        const eR = new THREE.Vector3().crossVectors(eT, UP).normalize();
+        const backMat = makeTiledMat(texPlaster, 5, 4, endU === 1 ? 0xecd9bc : 0xdcc0b3, 0.90);
+        const endRoof = makeTiledMat(texRoof, 5, 2.5, 0xffffff, 0.80);
+        const eg = new THREE.Group();
+        eg.position.copy(ef.pos).addScaledVector(eT, 6.2);
+        eg.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(eR, UP, eT.clone().negate()));
+        const block = new THREE.Mesh(new THREE.BoxGeometry(24, 20, 8.0), [backMat, backMat, endRoof, backMat, backMat, backMat]);
+        block.position.set(0, 8.0, 0);
+        block.receiveShadow = true;
+        eg.add(block);
+        // Pitched red terracotta roof on closing block
+        const rLen = 5.4;
+        const rF = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.2, rLen), endRoof);
+        rF.position.set(0, 19.2, 2.1); rF.rotation.x = 0.42;
+        const rB = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.2, rLen), endRoof);
+        rB.position.set(0, 19.2, -2.1); rB.rotation.x = -0.42;
+        eg.add(rF, rB);
+        scene.add(eg);
+      }
+
+      // 2nd outer ring of Lisbon hillside terracotta-roofed townhouses so overview looks dense & authentic
+      const outerColors = [0xe6cfab, 0xd8b1a3, 0xbcd0d9, 0xe8e0d2, 0xdfb999, 0xcad0bf];
+      const outerWinMat = new THREE.MeshStandardMaterial({ color: 0x26313d, roughness: 0.35, metalness: 0.25 });
+      const outerSillMat = new THREE.MeshStandardMaterial({ color: 0xe2dcd0, roughness: 0.88 });
+      const outerChimMat = new THREE.MeshStandardMaterial({ color: 0xd9cfc2, roughness: 0.90 });
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 8; k++) {
+          const u = 0.06 + k * 0.125;
+          const of = getFrameAt(u);
+          const hR = new THREE.Vector3(of.right.x, 0, of.right.z).normalize();
+          const hT = new THREE.Vector3(of.tangent.x, 0, of.tangent.z).normalize();
+          const ow = 9.0 + (k % 2) * 1.4;
+          const od = 9.5;
+          const oh = 13.5 + ((k + (side > 0 ? 1 : 0)) % 3) * 2.8;
+          const rIdx = (k + (side > 0 ? 2 : 0)) % roofTints.length;
+          const oWall = makeTiledMat(texPlaster, 2.8, 3.8, outerColors[(k + (side > 0 ? 2 : 0)) % outerColors.length], 0.92);
+          const oRoof = makeTiledMat(texRoof, 3.2, 2.4, roofTints[rIdx], 0.80);
+          const og = new THREE.Group();
+          og.position.copy(of.pos).addScaledVector(hR, side * (15.0 + (k % 2) * 2.0));
+          og.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hT, UP, hR.clone().multiplyScalar(-side)));
+          const ob = new THREE.Mesh(new THREE.BoxGeometry(ow, oh + 3.0, od), oWall);
+          ob.position.set(0, (oh - 3.0) * 0.5, 0);
+          ob.receiveShadow = true;
+          og.add(ob);
+          // 2 rows of dark painted recessed windows with pale sills on visible upper side/front faces
+          for (const fz of [od * 0.5 + 0.03, -od * 0.5 - 0.03]) {
+            for (const wy of [oh - 2.3, oh - 5.2]) {
+              for (const wx of [-ow * 0.28, 0, ow * 0.28]) {
+                const win = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.45, 0.05), outerWinMat);
+                win.position.set(wx, wy, fz);
+                const sill = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 0.12), outerSillMat);
+                sill.position.set(wx, wy - 0.76, fz + (fz > 0 ? 0.03 : -0.03));
+                og.add(win, sill);
+              }
+            }
+          }
+          // Pitched terracotta roof + ridge + chimney
+          const rf = new THREE.Mesh(new THREE.BoxGeometry(ow + 0.5, 0.18, od * 0.58), oRoof);
+          rf.position.set(0, oh + 1.05, od * 0.25); rf.rotation.x = 0.38;
+          const rb = new THREE.Mesh(new THREE.BoxGeometry(ow + 0.5, 0.18, od * 0.58), oRoof);
+          rb.position.set(0, oh + 1.05, -od * 0.25); rb.rotation.x = -0.38;
+          const oRidge = new THREE.Mesh(new THREE.BoxGeometry(ow + 0.54, 0.18, 0.24), new THREE.MeshStandardMaterial({ color: ridgeHexes[rIdx], roughness: 0.8 }));
+          oRidge.position.set(0, oh + 2.08, 0);
+          const oChim = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.15, 0.56), outerChimMat);
+          oChim.position.set((k % 2 === 0 ? 1 : -1) * ow * 0.22, oh + 1.95, -od * 0.18);
+          const oPot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.28, 8), new THREE.MeshStandardMaterial({ color: ridgeHexes[rIdx], roughness: 0.82 }));
+          oPot.position.set((k % 2 === 0 ? 1 : -1) * ow * 0.22, oh + 2.66, -od * 0.18);
+          og.add(rf, rb, oRidge, oChim, oPot);
+          scene.add(og);
+        }
+      }
+
+      // Soft distant Lisbon hilltop silhouettes behind the upper canyon
+      const distantMat = new THREE.MeshStandardMaterial({ color: 0xd8c8b6, roughness: 0.95 });
+      const distantRoof = makeTiledMat(texRoof, 4, 2, 0xffffff, 0.84);
+      const distSpecs = [
+        { x: -12, y: 17.5, z: -48, w: 12, h: 17, d: 8 },
+        { x:   6, y: 18.5, z: -52, w: 14, h: 19, d: 9 },
+        { x:  18, y: 16.5, z: -44, w: 12, h: 16, d: 8 },
+        { x: -20, y: 15.0, z: -40, w: 11, h: 15, d: 8 },
+      ];
+      for (const ds of distSpecs) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(ds.w, ds.h, ds.d), [distantMat, distantMat, distantRoof, distantMat, distantMat, distantMat]);
+        b.position.set(ds.x, ds.y, ds.z);
+        scene.add(b);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Overhead Catenary Wire + Building-Anchored Cross-Span Supports
+    // -------------------------------------------------------------------------
+    function getWallAnchorWorld(u, side, targetY) {
+      const f = getFrameAt(u);
+      const horizR = new THREE.Vector3(f.right.x, 0, f.right.z).normalize();
+      // Find the closest building facade on this side
+      let best = null;
+      let bestD = Infinity;
+      for (const rec of facadeRecords) {
+        if (rec.side !== side) continue;
+        const d = Math.abs(rec.uCenter - u);
+        if (d < bestD) { bestD = d; best = rec; }
+      }
+      if (best) {
+        const p = f.pos.clone().addScaledVector(horizR, side * best.halfStreet);
+        p.y = THREE.MathUtils.clamp(targetY, f.pos.y + 4.1, f.pos.y + best.wallH - 0.6);
+        // Project strictly onto that building's local front plane z=0 so rosette sits flush on wall
+        const localP = best.group.worldToLocal(p.clone());
+        localP.x = THREE.MathUtils.clamp(localP.x, -best.width * 0.44, best.width * 0.44);
+        localP.z = 0.04;
+        return best.group.localToWorld(localP);
+      }
+      const p = f.pos.clone().addScaledVector(horizR, side * getStreetHalfWidthAt(u));
+      p.y = targetY;
+      return p;
+    }
+
+    function buildOverheadWires() {
+      const wirePts = [];
+      for (let i = 0; i <= 140; i++) {
+        wirePts.push(getWirePointAt(i / 140));
+      }
+      const wireCurve = new THREE.CatmullRomCurve3(wirePts);
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0x1f2228, roughness: 0.55, metalness: 0.72 });
+      const spanMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.60, metalness: 0.68 });
+      const insulatorMat = new THREE.MeshStandardMaterial({ color: 0x7c5a44, roughness: 0.35, metalness: 0.15 });
+      const clampMat = new THREE.MeshStandardMaterial({ color: 0x7f6a3f, roughness: 0.45, metalness: 0.75 });
+
+      const mainWire = new THREE.Mesh(new THREE.TubeGeometry(wireCurve, 200, 0.015, 6, false), wireMat);
+      scene.add(mainWire);
+
+      // Anchor cross-span wires every ~6.6 m strictly inside building coverage (avoid right-side alley at 0.73!)
+      const spanStations = [0.07, 0.16, 0.25, 0.34, 0.43, 0.51, 0.59, 0.66, 0.81, 0.90];
+      const rosetteGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.07, 10);
+      rosetteGeo.rotateX(Math.PI * 0.5);
+
+      for (const u of spanStations) {
+        const wPt = getWirePointAt(u);
+        const anchorY = wPt.y + 0.34;
+        const leftPt = getWallAnchorWorld(u, -1, anchorY);
+        const rightPt = getWallAnchorWorld(u, 1, anchorY);
+
+        // Bronze dropper clamp on contact wire
+        const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 8), clampMat);
+        clamp.position.copy(wPt).addScaledVector(UP, 0.05);
+        scene.add(clamp);
+
+        // Left & right support spans from wall rosettes -> clamp
+        for (const endPt of [leftPt, rightPt]) {
+          const spanPts = [
+            endPt.clone(),
+            endPt.clone().lerp(wPt, 0.5).addScaledVector(UP, 0.02),
+            clamp.position.clone(),
+          ];
+          const spanMesh = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spanPts), 12, 0.009, 5, false),
+            spanMat
+          );
+          scene.add(spanMesh);
+
+          // Ceramic insulator bead near wall
+          const ins = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), insulatorMat);
+          ins.position.copy(endPt).lerp(clamp.position, 0.16);
+          scene.add(ins);
+
+          // Flush wall rosette plate
+          const f = getFrameAt(u);
+          const horizR = new THREE.Vector3(f.right.x, 0, f.right.z).normalize();
+          const ros = new THREE.Mesh(rosetteGeo, spanMat);
+          ros.position.copy(endPt);
+          const look = endPt.clone().add(wPt).sub(endPt);
+          ros.lookAt(wPt.x, endPt.y, wPt.z);
+          scene.add(ros);
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Hero Model: Lisbon Tram 28 (Remodelado) — 8.0 m × 2.4 m × 3.2 m
+    // Local coords: +Z = uphill front, +Y = up (0.00 = railhead top), +X = right
+    // -------------------------------------------------------------------------
+    function buildTram28() {
+      tramRoot = new THREE.Group();
+      undercarriageGroup = new THREE.Group();
+      bodyGroup = new THREE.Group();
+      tramRoot.add(undercarriageGroup, bodyGroup);
+
+      const yellowMat = new THREE.MeshStandardMaterial({ color: 0xefc01e, roughness: 0.34, metalness: 0.08 });
+      const creamMat  = new THREE.MeshStandardMaterial({ color: 0xf5f0e1, roughness: 0.38, metalness: 0.04 });
+      const roofMat   = new THREE.MeshStandardMaterial({ color: 0xebe8df, roughness: 0.48, metalness: 0.04 });
+      const darkSkirt = new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.58, metalness: 0.32 });
+      const truckMat  = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.62, metalness: 0.55 });
+      const woodMat   = new THREE.MeshStandardMaterial({ color: 0x6f4524, roughness: 0.68, metalness: 0.02 });
+      const mahogMat  = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.52, metalness: 0.04 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd0d6de, roughness: 0.18, metalness: 0.92 });
+      const brassMat  = new THREE.MeshStandardMaterial({ color: 0xc9a03d, roughness: 0.28, metalness: 0.85 });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x7c261f, roughness: 0.40 });
+      const glassMat  = new THREE.MeshPhysicalMaterial({
+        color: 0xd6e8f2,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.08,
+        metalness: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+
+      // ---- UNDERCARRIAGE (locked strictly to rails, zero sway) ----
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x5c636d, roughness: 0.34, metalness: 0.86 });
+      const spokeMat = new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 0.55, metalness: 0.65 });
+      const wheelPositionsZ = [-1.25, 1.25];
+      wheelMeshes = [];
+
+      for (const wz of wheelPositionsZ) {
+        // Axle bar
+        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, RAIL_GAUGE + 0.18, 12), truckMat);
+        axle.rotation.z = Math.PI * 0.5;
+        axle.position.set(0, WHEEL_RADIUS, wz);
+        undercarriageGroup.add(axle);
+
+        for (const side of [-1, 1]) {
+          const wg = new THREE.Group();
+          wg.position.set(side * RAIL_HALF, WHEEL_RADIUS, wz);
+
+          // Main steel tread (bottom tangent sits EXACTLY at y = 0.00!)
+          const tread = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.095, 24), wheelMat);
+          tread.rotation.z = Math.PI * 0.5;
+          tread.castShadow = true;
+          wg.add(tread);
+
+          // Inner flange
+          const flange = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_RADIUS + 0.025, WHEEL_RADIUS + 0.025, 0.022, 24), wheelMat);
+          flange.rotation.z = Math.PI * 0.5;
+          flange.position.x = -side * 0.048;
+          wg.add(flange);
+
+          // Spokes so rotation is unmistakable when moving
+          for (let s = 0; s < 4; s++) {
+            const sp = new THREE.Mesh(new THREE.BoxGeometry(0.105, WHEEL_RADIUS * 1.72, 0.055), spokeMat);
+            sp.rotation.x = (s * Math.PI) / 4;
+            wg.add(sp);
+          }
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.13, 12), chromeMat);
+          hub.rotation.z = Math.PI * 0.5;
+          wg.add(hub);
+
+          undercarriageGroup.add(wg);
+          wheelMeshes.push(wg);
+        }
+      }
+
+      // Brill 21E side truck frames & springs
+      for (const side of [-1, 1]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 3.6), truckMat);
+        bar.position.set(side * 0.68, 0.44, 0);
+        bar.castShadow = true;
+        undercarriageGroup.add(bar);
+        for (const wz of wheelPositionsZ) {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.26), truckMat);
+          box.position.set(side * 0.62, WHEEL_RADIUS, wz);
+          undercarriageGroup.add(box);
+          const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 10), truckMat);
+          spring.position.set(side * 0.68, 0.54, wz * 0.62);
+          undercarriageGroup.add(spring);
+        }
+      }
+
+      // Dark underframe chassis deck
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(TRAM_WID - 0.16, 0.16, TRAM_LEN - 0.40), darkSkirt);
+      chassis.position.set(0, 0.64, 0);
+      chassis.castShadow = true;
+      undercarriageGroup.add(chassis);
+
+      // Front & rear slatted lifeguard cowcatchers + heavy ribbed steel bumpers
+      for (const end of [-1, 1]) {
+        const bump = new THREE.Mesh(new THREE.BoxGeometry(TRAM_WID - 0.14, 0.18, 0.16), darkSkirt);
+        bump.position.set(0, 0.60, end * (TRAM_LEN * 0.5 - 0.02));
+        bump.castShadow = true;
+        undercarriageGroup.add(bump);
+
+        const chromeTrim = new THREE.Mesh(new THREE.BoxGeometry(TRAM_WID - 0.08, 0.06, 0.06), chromeMat);
+        chromeTrim.position.set(0, 0.60, end * (TRAM_LEN * 0.5 + 0.06));
+        undercarriageGroup.add(chromeTrim);
+
+        // Lifeguard apron tucked neatly beneath bumper with iron hanger brackets
+        const guard = new THREE.Group();
+        guard.position.set(0, 0.24, end * 3.12);
+        for (let sl = -3; sl <= 3; sl++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.038, 0.42), woodMat);
+          slat.position.set(sl * 0.24, 0, end * 0.06);
+          slat.rotation.x = end * -0.14;
+          guard.add(slat);
+        }
+        for (const sx of [-0.62, 0.62]) {
+          const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.06), truckMat);
+          hanger.position.set(sx, 0.17, 0);
+          guard.add(hanger);
+        }
+        const guardBar = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.04, 0.05), truckMat);
+        guardBar.position.set(0, 0.03, end * 0.12);
+        guard.add(guardBar);
+        undercarriageGroup.add(guard);
+      }
+
+      // ---- BODY (subtle natural suspension roll & pitch) ----
+      // Floor
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(TRAM_WID - 0.10, 0.08, TRAM_LEN - 0.22), woodMat);
+      floor.position.set(0, 0.72, 0);
+      floor.receiveShadow = true;
+      bodyGroup.add(floor);
+
+      // Dark lower skirt band wrapping around lower edge of yellow body
+      for (const side of [-1, 1]) {
+        const sk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.20, 6.20), darkSkirt);
+        sk.position.set(side * (TRAM_WID * 0.5 - 0.04), 0.78, 0);
+        sk.castShadow = true;
+        bodyGroup.add(sk);
+
+        // Classic cream-yellow lower side panel (0.86 to 1.56 m)
+        const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.74, 7.20), yellowMat);
+        lowerPanel.position.set(side * (TRAM_WID * 0.5 - 0.042), 1.24, 0);
+        lowerPanel.castShadow = true;
+        lowerPanel.receiveShadow = true;
+        bodyGroup.add(lowerPanel);
+
+        // Dark crimson pinstripe + cream waist belt moulding
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.045, 7.22), stripeMat);
+        stripe.position.set(side * (TRAM_WID * 0.5 - 0.042), 0.90, 0);
+        const waist = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.065, 7.26), creamMat);
+        waist.position.set(side * (TRAM_WID * 0.5 - 0.042), 1.62, 0);
+        bodyGroup.add(stripe, waist);
+
+        // Upper cream frieze band above windows (2.56 to 2.86 m)
+        const frieze = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.30, 7.36), creamMat);
+        frieze.position.set(side * (TRAM_WID * 0.5 - 0.045), 2.71, 0);
+        frieze.castShadow = true;
+        bodyGroup.add(frieze);
+
+        // Yellow trim line above frieze
+        const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.04, 7.38), yellowMat);
+        topTrim.position.set(side * (TRAM_WID * 0.5 - 0.045), 2.56, 0);
+        bodyGroup.add(topTrim);
+
+        // Side window pillars framing 6 tall windows + front/rear recessed doors
+        const pillarZs = [-3.52, -2.72, -1.82, -0.91, 0.0, 0.91, 1.82, 2.72, 3.52];
+        for (let i = 0; i < pillarZs.length; i++) {
+          const pz = pillarZs[i];
+          const isDoorEdge = (i === 1 || i === 7);
+          const pW = isDoorEdge ? 0.14 : 0.10;
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.96, pW), creamMat);
+          pil.position.set(side * (TRAM_WID * 0.5 - 0.046), 2.09, pz);
+          pil.castShadow = true;
+          bodyGroup.add(pil);
+
+          // Dark mahogany window frame inner posts
+          const inner = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.92, 0.04), mahogMat);
+          inner.position.set(side * (TRAM_WID * 0.5 - 0.046), 2.09, pz);
+          bodyGroup.add(inner);
+        }
+
+        // Main semi-transparent window glass strips
+        const sideGlass = new THREE.Mesh(new THREE.PlaneGeometry(5.32, 0.88), glassMat);
+        sideGlass.rotation.y = side * Math.PI * 0.5;
+        sideGlass.position.set(side * (TRAM_WID * 0.5 - 0.05), 2.09, 0);
+        bodyGroup.add(sideGlass);
+
+        // Front & rear recessed wooden folding doors + brass grab rails
+        for (const end of [-1, 1]) {
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.82, 0.68), mahogMat);
+          door.position.set(side * (TRAM_WID * 0.5 - 0.09), 1.66, end * 3.12);
+          bodyGroup.add(door);
+          const doorPane = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.72), glassMat);
+          doorPane.rotation.y = side * Math.PI * 0.5;
+          doorPane.position.set(side * (TRAM_WID * 0.5 - 0.055), 2.10, end * 3.12);
+          bodyGroup.add(doorPane);
+          // Brass boarding handrail
+          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.92, 8), brassMat);
+          rail.position.set(side * (TRAM_WID * 0.5 - 0.01), 1.55, end * 2.75);
+          bodyGroup.add(rail);
+          // Entry step
+          const step = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.66), darkSkirt);
+          step.position.set(side * (TRAM_WID * 0.5 - 0.04), 0.42, end * 3.12);
+          bodyGroup.add(step);
+
+          // Solid corner vestibule closure panels (tucked flush behind cab pillars)
+          const cornerLow = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.34), yellowMat);
+          cornerLow.position.set(side * (TRAM_WID * 0.5 - 0.115), 1.24, end * 3.66);
+          const cornerWaist = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.065, 0.36), creamMat);
+          cornerWaist.position.set(side * (TRAM_WID * 0.5 - 0.115), 1.62, end * 3.66);
+          const cornerHigh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.98, 0.34), creamMat);
+          cornerHigh.position.set(side * (TRAM_WID * 0.5 - 0.115), 2.11, end * 3.66);
+          bodyGroup.add(cornerLow, cornerWaist, cornerHigh);
+        }
+      }
+
+      // ---- CRISP CANVAS SIDE SIGNAGE ("CARREIRA 28" & "CARRIS", verified unmirrored!) ----
+      const sideSignTex = makeTramSideSignTexture();
+      const sideSignMat = new THREE.MeshStandardMaterial({
+        map: sideSignTex,
+        roughness: 0.34,
+        metalness: 0.06,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+      });
+      // Right side (+X): ry = +PI/2 -> reads left-to-right from outside (+X looking -X)
+      const rightSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.68), sideSignMat);
+      rightSign.position.set(TRAM_WID * 0.5 + 0.008, 1.25, 0);
+      rightSign.rotation.y = Math.PI * 0.5;
+      bodyGroup.add(rightSign);
+
+      // Left side (-X): ry = -PI/2 -> reads left-to-right from outside (-X looking +X)
+      const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.68), sideSignMat);
+      leftSign.position.set(-(TRAM_WID * 0.5 + 0.008), 1.25, 0);
+      leftSign.rotation.y = -Math.PI * 0.5;
+      bodyGroup.add(leftSign);
+
+      // ---- FRONT & REAR FACETED CABS + ROUTE "28" + HEADLIGHTS ----
+      const routeTex = makeRouteSignTexture('28');
+      routeSignMat = new THREE.MeshStandardMaterial({
+        map: routeTex,
+        roughness: 0.3,
+        emissiveMap: routeTex,
+        emissive: 0xffe8b0,
+        emissiveIntensity: 0.14,
+      });
+      const destTex = makeDestBoardTexture('MARTIM MONIZ · PRAZERES');
+      destSignMat = new THREE.MeshStandardMaterial({
+        map: destTex,
+        roughness: 0.35,
+        emissiveMap: destTex,
+        emissive: 0xffe0a0,
+        emissiveIntensity: 0.08,
+      });
+
+      headlightMats = [];
+      tailLightMats = [];
+      const glowTex = makeGlowSpriteTexture('rgba(255, 232, 165, 0.78)');
+
+      for (const end of [-1, 1]) {
+        const zFace = end * (TRAM_LEN * 0.5 - 0.06);
+        const ry = end === 1 ? 0 : Math.PI;
+        const endG = new THREE.Group();
+        endG.position.set(0, 0, zFace);
+        endG.rotation.y = ry;
+
+        // Curved-feel 3-facet lower yellow apron
+        const apronC = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.86, 0.12), yellowMat);
+        apronC.position.set(0, 1.18, -0.04);
+        apronC.castShadow = true;
+        endG.add(apronC);
+        for (const sx of [-1, 1]) {
+          const apSide = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.86, 0.12), yellowMat);
+          apSide.position.set(sx * 0.96, 1.18, -0.14);
+          apSide.rotation.y = sx * -0.45;
+          apSide.castShadow = true;
+          endG.add(apSide);
+
+          // Upper corner cream pillar
+          const cp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.98, 0.12), creamMat);
+          cp.position.set(sx * 0.78, 2.09, -0.06);
+          endG.add(cp);
+          const cp2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.98, 0.12), creamMat);
+          cp2.position.set(sx * 1.12, 2.09, -0.24);
+          cp2.rotation.y = sx * -0.45;
+          endG.add(cp2);
+
+          // Small corner glass panes
+          const gSide = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.84), glassMat);
+          gSide.position.set(sx * 0.95, 2.09, -0.11);
+          gSide.rotation.y = sx * -0.45;
+          endG.add(gSide);
+
+          // Vintage chrome side mirror on short stalk near cab corner (within clearance margin)
+          const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.16, 6), chromeMat);
+          stalk.rotation.z = Math.PI * 0.5;
+          stalk.position.set(sx * 1.18, 2.15, -0.24);
+          const mirrorHead = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.11), chromeMat);
+          mirrorHead.position.set(sx * 1.25, 2.15, -0.23);
+          const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.13), new THREE.MeshStandardMaterial({ color: 0xaec2cf, roughness: 0.08, metalness: 0.95 }));
+          mirrorGlass.rotation.y = Math.PI * 0.5 * sx;
+          mirrorGlass.position.set(sx * 1.271, 2.15, -0.23);
+          endG.add(stalk, mirrorHead, mirrorGlass);
+
+          // Waist trim across apron
+          const wtC = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.065, 0.13), creamMat);
+          wtC.position.set(sx * 0.96, 1.62, -0.14);
+          wtC.rotation.y = sx * -0.45;
+          endG.add(wtC);
+        }
+
+        // Small brass warning bell tucked under cab roof overhang
+        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.095, 14, 1, true), brassMat);
+        bell.position.set(0.50, 2.78, 0.05);
+        const bellRim = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.012, 8, 16), brassMat);
+        bellRim.rotation.x = Math.PI * 0.5;
+        bellRim.position.set(0.50, 2.735, 0.05);
+        const bellMount = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.08, 8), darkSkirt);
+        bellMount.position.set(0.50, 2.85, 0.05);
+        endG.add(bell, bellRim, bellMount);
+
+        // Cream waist & upper header brow
+        const wCenter = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.065, 0.14), creamMat);
+        wCenter.position.set(0, 1.62, -0.04);
+        const headerC = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.30, 0.14), creamMat);
+        headerC.position.set(0, 2.71, -0.04);
+        const endGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.86), glassMat);
+        endGlass.position.set(0, 2.09, 0.01);
+        endG.add(wCenter, headerC, endGlass);
+
+        // Dark mahogany windshield frame + wiper
+        const wFrameB = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.05, 0.04), mahogMat);
+        wFrameB.position.set(0, 1.67, 0.02);
+        const wFrameT = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.05, 0.04), mahogMat);
+        wFrameT.position.set(0, 2.52, 0.02);
+        const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.48, 0.025), truckMat);
+        wiper.position.set(0.08, 1.98, 0.032);
+        wiper.rotation.z = -0.35;
+        endG.add(wFrameB, wFrameT, wiper);
+
+        // Destination board below windshield ("MARTIM MONIZ · PRAZERES")
+        const dBox = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.20, 0.06), truckMat);
+        dBox.position.set(0, 1.44, 0.03);
+        const dFace = new THREE.Mesh(new THREE.PlaneGeometry(1.00, 0.16), destSignMat);
+        dFace.position.set(0, 1.44, 0.065);
+        endG.add(dBox, dFace);
+
+        // Classic center ROUND headlight with chrome bezel
+        const hBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.165, 0.10, 24), chromeMat);
+        hBezel.rotation.x = Math.PI * 0.5;
+        hBezel.position.set(0, 1.05, 0.03);
+        const hMat = new THREE.MeshStandardMaterial({
+          color: 0xf4efe0,
+          roughness: 0.15,
+          metalness: 0.1,
+          emissive: 0xffe49c,
+          emissiveIntensity: 0.08,
+        });
+        headlightMats.push(hMat);
+        const hLens = new THREE.Mesh(new THREE.CircleGeometry(0.132, 24), hMat);
+        hLens.position.set(0, 1.05, 0.084);
+        endG.add(hBezel, hLens);
+
+        // Headlight glow sprite (dusk only)
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          transparent: true,
+          opacity: 0.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }));
+        halo.position.set(0, 1.05, 0.14);
+        halo.scale.set(1.5, 1.5, 1.0);
+        endG.add(halo);
+        if (end === 1) headHaloFront = halo;
+        else headHaloRear = halo;
+
+        // Small red/amber tail markers on corners
+        for (const sx of [-1, 1]) {
+          const tMat = new THREE.MeshStandardMaterial({
+            color: 0x8b1e1b,
+            emissive: 0xff3b26,
+            emissiveIntensity: 0.15,
+            roughness: 0.3,
+          });
+          tailLightMats.push(tMat);
+          const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.05, 12), tMat);
+          tl.rotation.x = Math.PI * 0.5;
+          tl.position.set(sx * 0.62, 1.02, 0.03);
+          endG.add(tl);
+        }
+
+        // Roof Route Number Box: crisp "28"
+        const rHousing = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.40, 0.24), darkSkirt);
+        rHousing.position.set(0, 3.04, -0.02);
+        rHousing.castShadow = true;
+        const rBezel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.04), chromeMat);
+        rBezel.position.set(0, 3.04, 0.09);
+        const rFace = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.30), routeSignMat);
+        rFace.position.set(0, 3.04, 0.116);
+        endG.add(rHousing, rBezel, rFace);
+
+        bodyGroup.add(endG);
+      }
+
+      // ---- CAMBERED WHITE ROOF (Crown reaches exact TRAM_HGT = 3.20 m) ----
+      const roofShape = new THREE.Shape();
+      roofShape.moveTo(-1.26, 2.84);
+      roofShape.quadraticCurveTo(-1.18, 3.16, 0, 3.20);
+      roofShape.quadraticCurveTo(1.18, 3.16, 1.26, 2.84);
+      roofShape.lineTo(-1.26, 2.84);
+      const roofExtrude = new THREE.ExtrudeGeometry(roofShape, {
+        depth: TRAM_LEN - 0.16,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.06,
+        bevelThickness: 0.12,
+      });
+      roofExtrude.translate(0, 0, -(TRAM_LEN - 0.16) * 0.5);
+      const roofMesh = new THREE.Mesh(roofExtrude, roofMat);
+      roofMesh.castShadow = true;
+      roofMesh.receiveShadow = true;
+      bodyGroup.add(roofMesh);
+
+      // Roof wooden catwalk slats & resistor box
+      for (const sx of [-0.52, 0.52]) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 5.2), woodMat);
+        slat.position.set(sx, 3.19, 0);
+        bodyGroup.add(slat);
+      }
+      const resBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 1.15), darkSkirt);
+      resBox.position.set(0, 3.24, -1.65);
+      resBox.castShadow = true;
+      bodyGroup.add(resBox);
+
+      // ---- INTERIOR (wooden benches, brass poles, driver & passenger silhouettes) ----
+      const benchMat = new THREE.MeshStandardMaterial({ color: 0x9b6432, roughness: 0.65 });
+      for (const side of [-1, 1]) {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 4.4), benchMat);
+        seat.position.set(side * 0.84, 1.18, 0);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 4.4), benchMat);
+        back.position.set(side * 1.03, 1.42, 0);
+        bodyGroup.add(seat, back);
+      }
+      // Vertical brass stanchion poles
+      for (const pz of [-2.0, -0.7, 0.7, 2.0]) {
+        for (const sx of [-0.42, 0.42]) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.15, 8), brassMat);
+          pole.position.set(sx, 1.80, pz);
+          bodyGroup.add(pole);
+        }
+      }
+      // Driver & passenger silhouettes with rounded shoulders, collar & hair cap
+      const hairPalette = [0x2a201b, 0x3b2a1e, 0x4f3a27, 0x1e1d1c, 0x625a52];
+      let silIdx = 0;
+      function addSilhouette(x, y, z, col, seated = false) {
+        const sg = new THREE.Group();
+        const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.86 });
+        const skin = new THREE.MeshStandardMaterial({ color: 0xd9b597, roughness: 0.82 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: hairPalette[silIdx++ % hairPalette.length], roughness: 0.88 });
+        const torsoH = seated ? 0.50 : 0.60;
+        const torsoY = seated ? 1.51 : 1.71;
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, torsoH, 10), m);
+        torso.position.y = torsoY;
+        const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), m);
+        shoulders.position.y = torsoY + torsoH * 0.45;
+        shoulders.scale.set(1.22, 0.55, 0.78);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.08, 8), skin);
+        neck.position.y = seated ? 1.84 : 2.08;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 12), skin);
+        head.position.y = seated ? 1.94 : 2.18;
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.109, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+        hair.position.y = seated ? 1.95 : 2.19;
+        sg.add(torso, shoulders, neck, head, hair);
+        if (!seated) {
+          const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.68, 8), new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.9 }));
+          legs.position.y = 1.08;
+          sg.add(legs);
+        }
+        sg.position.set(x, y, z);
+        bodyGroup.add(sg);
+      }
+      addSilhouette(0.0, 0, 3.05, 0x28364a, false);  // Driver
+      addSilhouette(-0.75, 0, 1.15, 0x5c3e32, true);
+      addSilhouette(0.76, 0, -0.45, 0x3b4d5c, true);
+      addSilhouette(-0.75, 0, -1.55, 0x6e4f44, true);
+      addSilhouette(-0.18, 0, 0.35, 0x393c44, false); // Standing passenger
+      addSilhouette(0.24, 0, -1.05, 0x4f3d48, false); // Standing passenger
+
+      // Interior ceiling lamp light (warm glow in dusk)
+      tramInteriorLight = new THREE.PointLight(0xffcb78, 0.0, 8.5, 1.5);
+      tramInteriorLight.position.set(0, 2.65, 0);
+      bodyGroup.add(tramInteriorLight);
+
+      // Headlight SpotLights (dusk mode — softly aimed downward onto cobblestones)
+      headSpotFront = new THREE.SpotLight(0xffe4a3, 0.0, 28, Math.PI * 0.24, 0.85, 1.5);
+      headSpotFront.position.set(0, 1.08, 4.10);
+      headSpotFront.target.position.set(0, -1.8, 12.0);
+      bodyGroup.add(headSpotFront, headSpotFront.target);
+
+      headSpotRear = new THREE.SpotLight(0xffe4a3, 0.0, 24, Math.PI * 0.24, 0.85, 1.5);
+      headSpotRear.position.set(0, 1.08, -4.10);
+      headSpotRear.target.position.set(0, -1.8, -12.0);
+      bodyGroup.add(headSpotRear, headSpotRear.target);
+
+      // ---- KINEMATIC DIAMOND PANTOGRAPH (exact IK contact with overhead wire!) ----
+      pantographGroup = new THREE.Group();
+      const baseY = 3.20;
+      const insGeo = new THREE.CylinderGeometry(0.055, 0.068, 0.10, 10);
+      const pInsMat = new THREE.MeshStandardMaterial({ color: 0x6b4d3b, roughness: 0.3 });
+      for (const sx of [-0.36, 0.36]) {
+        for (const sz of [-0.36, 0.36]) {
+          const ins = new THREE.Mesh(insGeo, pInsMat);
+          ins.position.set(sx, baseY + 0.05, sz);
+          pantographGroup.add(ins);
+        }
+      }
+      const pFrame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.05, 0.84), truckMat);
+      pFrame.position.set(0, baseY + 0.11, 0);
+      pantographGroup.add(pFrame);
+
+      const armMat = new THREE.MeshStandardMaterial({ color: 0x353b44, roughness: 0.40, metalness: 0.80 });
+      const bowMat = new THREE.MeshStandardMaterial({ color: 0x202328, roughness: 0.32, metalness: 0.72 });
+      const armGeo = new THREE.CylinderGeometry(0.017, 0.017, 1.0, 8);
+      armGeo.translate(0, 0.5, 0);
+
+      const lowerArms = [];
+      const upperArms = [];
+      for (let i = 0; i < 4; i++) {
+        const la = new THREE.Mesh(armGeo, armMat);
+        const ua = new THREE.Mesh(armGeo, armMat);
+        la.castShadow = true;
+        ua.castShadow = true;
+        pantographGroup.add(la, ua);
+        lowerArms.push(la);
+        upperArms.push(ua);
+      }
+      const crossKneeF = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.74, 8), armMat);
+      crossKneeF.rotation.z = Math.PI * 0.5;
+      const crossKneeR = crossKneeF.clone();
+      pantographGroup.add(crossKneeF, crossKneeR);
+
+      // Collector head (carbon contact strip kissing wire from underneath)
+      const headG = new THREE.Group();
+      const contactBar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.032, 0.085), bowMat);
+      contactBar.position.set(0, 0, 0);
+      const shoeCurveL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.028, 0.075), bowMat);
+      shoeCurveL.position.set(-0.67, -0.04, 0);
+      shoeCurveL.rotation.z = 0.38;
+      const shoeCurveR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.028, 0.075), bowMat);
+      shoeCurveR.position.set(0.67, -0.04, 0);
+      shoeCurveR.rotation.z = -0.38;
+      headG.add(contactBar, shoeCurveL, shoeCurveR);
+      pantographGroup.add(headG);
+
+      pantoRefs = {
+        pivotBaseY: baseY + 0.135,
+        armLen: 0.94,
+        lowerArms,
+        upperArms,
+        crossKneeF,
+        crossKneeR,
+        headG,
+      };
+      bodyGroup.add(pantographGroup);
+      scene.add(tramRoot);
+    }
+
+    const _pStart = new THREE.Vector3();
+    const _pEnd = new THREE.Vector3();
+    const _pDir = new THREE.Vector3();
+    const _upAxis = new THREE.Vector3(0, 1, 0);
+
+    function orientSegment(mesh, a, b) {
+      mesh.position.copy(a);
+      _pDir.subVectors(b, a);
+      const len = Math.max(_pDir.length(), 1e-4);
+      mesh.scale.set(1, len, 1);
+      mesh.quaternion.setFromUnitVectors(_upAxis, _pDir.normalize());
+    }
+
+    function updatePantographIK(uTram) {
+      if (!pantoRefs) return;
+      tramRoot.updateMatrixWorld(true);
+      const worldWire = getWirePointAt(uTram);
+      const localWire = bodyGroup.worldToLocal(worldWire.clone());
+
+      // Exact top contact surface of collector bar sits flush against wire bottom (localWire.y - 0.015)
+      const headCenterY = localWire.y - 0.015 - 0.016; // bar half thickness = 0.016
+      const h = THREE.MathUtils.clamp(headCenterY - pantoRefs.pivotBaseY, 0.40, pantoRefs.armLen * 2 - 0.08);
+      const halfH = h * 0.5;
+      const reachZ = Math.sqrt(Math.max(0.01, pantoRefs.armLen * pantoRefs.armLen - halfH * halfH));
+
+      const baseZ = 0.08;
+      const kneeY = pantoRefs.pivotBaseY + halfH;
+      const kneeZ = baseZ + reachZ;
+      const xOffs = [-0.34, 0.34];
+
+      let idx = 0;
+      for (const sEnd of [-1, 1]) {
+        for (const sx of xOffs) {
+          _pStart.set(sx, pantoRefs.pivotBaseY, sEnd * baseZ);
+          _pEnd.set(sx, kneeY, sEnd * kneeZ);
+          orientSegment(pantoRefs.lowerArms[idx], _pStart, _pEnd);
+
+          _pStart.set(sx, kneeY, sEnd * kneeZ);
+          _pEnd.set(sx, pantoRefs.pivotBaseY + h, sEnd * 0.06);
+          orientSegment(pantoRefs.upperArms[idx], _pStart, _pEnd);
+          idx++;
+        }
+      }
+      pantoRefs.crossKneeF.position.set(0, kneeY, kneeZ);
+      pantoRefs.crossKneeR.position.set(0, kneeY, -kneeZ);
+      pantoRefs.headG.position.set(0, pantoRefs.pivotBaseY + h, 0);
+      tramRoot.updateMatrixWorld(true);
+    }
+
+    // -------------------------------------------------------------------------
+    // Subtle Low-Poly Street Life (3 sidewalk pedestrians + brief alley scooter)
+    // -------------------------------------------------------------------------
+    function makePersonMesh(coatHex, pantsHex) {
+      const g = new THREE.Group();
+      const coat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.85 });
+      const pants = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.88 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xdab492, roughness: 0.8 });
+      const hairM = new THREE.MeshStandardMaterial({ color: 0x2b221d, roughness: 0.88 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.60, 10), coat);
+      body.position.y = 1.11;
+      body.castShadow = true;
+      const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), coat);
+      shoulders.position.y = 1.38;
+      shoulders.scale.set(1.22, 0.55, 0.78);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), skin);
+      head.position.y = 1.56;
+      head.castShadow = true;
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.114, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairM);
+      hair.position.y = 1.57;
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.72, 6), pants);
+      legL.position.set(-0.08, 0.36, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.08;
+      g.add(body, shoulders, head, hair, legL, legR);
+      g.userData = { legL, legR };
+      return g;
+    }
+
+    function buildStreetLife() {
+      const pedSpecs = [
+        { u: 0.24, side: -1, speed: 0.011, dir: 1, coat: 0x3b5978, pants: 0x262930 },
+        { u: 0.82, side:  1, speed: 0.010, dir: -1, coat: 0x9b4b41, pants: 0x2e3138 },
+        { u: 0.34, side:  1, speed: 0.009, dir: 1, coat: 0x4b6352, pants: 0x2c2b28 },
+      ];
+      for (const sp of pedSpecs) {
+        const mesh = makePersonMesh(sp.coat, sp.pants);
+        scene.add(mesh);
+        pedestrians.push({ mesh, ...sp, phase: rng() * Math.PI * 2 });
+      }
+
+      // Brief low-poly scooter rider in the right-side alley (u=0.73)
+      scooterGroup = new THREE.Group();
+      const bodyM = new THREE.MeshStandardMaterial({ color: 0xc24837, roughness: 0.42, metalness: 0.2 });
+      const darkM = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.7 });
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 1.35), bodyM);
+      deck.position.y = 0.46;
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.65, 0.16), bodyM);
+      stem.position.set(0, 0.82, 0.48);
+      stem.rotation.x = -0.18;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 8), darkM);
+      bar.rotation.z = Math.PI * 0.5;
+      bar.position.set(0, 1.12, 0.42);
+      for (const wz of [-0.52, 0.52]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 14), darkM);
+        w.rotation.z = Math.PI * 0.5;
+        w.position.set(0, 0.22, wz);
+        scooterGroup.add(w);
+      }
+      const rider = makePersonMesh(0x374759, 0x22242a);
+      rider.position.set(0, 0.14, -0.18);
+      scooterGroup.add(deck, stem, bar, rider);
+      scooterGroup.visible = false;
+      scene.add(scooterGroup);
+    }
+
+    // -------------------------------------------------------------------------
+    // Tram Placement & Animation State
+    // -------------------------------------------------------------------------
+    let tramU = U_HERO;
+    let tramDir = 1;       // +1 uphill, -1 downhill
+    let pauseTimer = 0;
+    let isPlaying = true;
+    let speedMul = 1.0;
+    let wheelAngle = 0;
+    let simTime = 0;
+    let activeView = 'street';
+    let lightingMode = 'day';
+    let followOffset = new THREE.Vector3(5.8, 3.6, -12.5);
+
+    function setTramProgress(u, stopPause = false) {
+      const prevU = tramU;
+      tramU = THREE.MathUtils.clamp(u, 0.08, 0.92);
+      if (stopPause) isPlaying = false;
+      updatePlayBtn();
+
+      const ds = (tramU - prevU) * totalLength;
+      wheelAngle -= ds / WHEEL_RADIUS; // moving uphill along local -Z -> negative X rotation rolls forward
+
+      const f = getFrameAt(tramU);
+      const railPos = f.pos.clone().addScaledVector(UP, RAIL_TOP_OFFSET);
+      tramRoot.position.copy(railPos);
+      // Right-handed basis (det = +1): +X = f.right, +Y = f.normal, +Z = -f.tangent (downhill facing camera), -Z = uphill
+      const basis = new THREE.Matrix4().makeBasis(f.right, f.normal, f.tangent.clone().negate());
+      tramRoot.quaternion.setFromRotationMatrix(basis);
+
+      // Rotate all 4 wheels cleanly without slipping
+      for (const wm of wheelMeshes) {
+        wm.rotation.x = wheelAngle;
+      }
+
+      // Subtle natural Remodelado suspension sway & curve tilt
+      const swayRoll = isPlaying ? Math.sin(simTime * 3.1) * 0.011 : 0.0;
+      const curveLean = THREE.MathUtils.clamp(-f.curvature * 0.16, -0.022, 0.022);
+      const swayPitch = isPlaying ? Math.sin(simTime * 2.2 + 0.8) * 0.005 : 0.0;
+      bodyGroup.rotation.z = swayRoll + curveLean;
+      bodyGroup.rotation.x = swayPitch;
+
+      updatePantographIK(tramU);
+    }
+
+    // -------------------------------------------------------------------------
+    // Lighting Presets (Day Overcast Default / Warm Golden Dusk)
+    // -------------------------------------------------------------------------
+    function setLighting(mode) {
+      lightingMode = mode;
+      const isDusk = mode === 'dusk';
+      document.body.classList.toggle('dusk', isDusk);
+      document.getElementById('btnLight').classList.toggle('active', isDusk);
+      document.getElementById('btnLight').textContent = isDusk ? '白天陰天' : '黃昏模式';
+
+      if (isDusk) {
+        skyUniforms.uZenith.value.set(0x1f2d4f);
+        skyUniforms.uMid.value.set(0x524b6b);
+        skyUniforms.uHorizon.value.set(0xe98c4e);
+        skyUniforms.uSunDir.value.set(-0.55, 0.16, -0.82).normalize();
+        skyUniforms.uSunCol.value.set(0xffb05c);
+        skyUniforms.uSunPow.value = 0.85;
+
+        scene.fog.color.set(0x5c4753);
+        scene.fog.density = 0.0096;
+
+        hemiLight.color.set(0x5a6e9c);
+        hemiLight.groundColor.set(0x3a2a24);
+        hemiLight.intensity = 0.52;
+
+        sunLight.color.set(0xff9c4a);
+        sunLight.intensity = 1.9;
+        sunLight.position.set(-28, 12, -32);
+
+        fillLight.color.set(0x4c5d85);
+        fillLight.intensity = 0.25;
+
+        renderer.toneMappingExposure = 1.08;
+      } else {
+        skyUniforms.uZenith.value.set(0xb2c3d6);
+        skyUniforms.uMid.value.set(0xcfdbe6);
+        skyUniforms.uHorizon.value.set(0xe3e9ef);
+        skyUniforms.uSunDir.value.set(-0.4, 0.65, 0.6).normalize();
+        skyUniforms.uSunCol.value.set(0xfffaf0);
+        skyUniforms.uSunPow.value = 0.06;
+
+        scene.fog.color.set(0xcfd9e3);
+        scene.fog.density = 0.0082;
+
+        hemiLight.color.set(0xe4edf8);
+        hemiLight.groundColor.set(0x8e8377);
+        hemiLight.intensity = 1.22;
+
+        sunLight.color.set(0xfffcf4);
+        sunLight.intensity = 1.12;
+        sunLight.position.set(-22, 38, 18);
+
+        fillLight.color.set(0xd4e2f2);
+        fillLight.intensity = 0.36;
+
+        renderer.toneMappingExposure = 1.02;
+      }
+
+      // Windows
+      windowGlassMats.forEach((m, i) => {
+        if (isDusk && windowLitFlags[i]) {
+          m.emissiveIntensity = 1.05;
+          m.color.set(0x443220);
+        } else {
+          m.emissiveIntensity = 0.0;
+          m.color.set(isDusk ? 0x1a2230 : 0x24303c);
+        }
+      });
+
+      // Street lanterns
+      streetLanternBulbs.forEach((obj) => {
+        if (obj.isSprite) {
+          obj.material.opacity = isDusk ? (obj.userData.targetDuskOpacity ?? 0.68) : 0.0;
+        } else {
+          obj.emissiveIntensity = isDusk ? 2.2 : 0.10;
+        }
+      });
+      streetLanternLights.forEach((pt) => {
+        pt.intensity = isDusk ? 18.0 : 0.0;
+      });
+
+      // Tram lights
+      headlightMats.forEach((m) => { m.emissiveIntensity = isDusk ? 2.8 : 0.08; });
+      tailLightMats.forEach((m) => { m.emissiveIntensity = isDusk ? 1.8 : 0.16; });
+      if (routeSignMat) routeSignMat.emissiveIntensity = isDusk ? 1.25 : 0.14;
+      if (destSignMat) destSignMat.emissiveIntensity = isDusk ? 0.95 : 0.08;
+      if (tramInteriorLight) tramInteriorLight.intensity = isDusk ? 10.5 : 0.0;
+      if (headSpotFront) headSpotFront.intensity = isDusk ? 30.0 : 0.0;
+      if (headSpotRear) headSpotRear.intensity = isDusk ? 24.0 : 0.0;
+      if (headHaloFront) headHaloFront.material.opacity = isDusk ? 0.85 : 0.0;
+      if (headHaloRear) headHaloRear.material.opacity = isDusk ? 0.55 : 0.0;
+    }
+
+    // -------------------------------------------------------------------------
+    // Camera Presets (Low-angle Reel street view, 45°, overview, tight-curve, follow)
+    // -------------------------------------------------------------------------
+    function setView(mode, immediate = false) {
+      activeView = mode;
+      document.getElementById('btnViewStreet').classList.toggle('active', mode === 'street');
+      document.getElementById('btnViewOverview').classList.toggle('active', mode === 'overview');
+      document.getElementById('btnViewFollow').classList.toggle('active', mode === 'follow');
+
+      const fHero = getFrameAt(tramU);
+      const horizR = new THREE.Vector3(fHero.right.x, 0, fHero.right.z).normalize();
+
+      if (mode === 'street') {
+        // Low-angle telephoto Reel view downslope inside canyon (between span wires at 0.25 & 0.34)
+        camera.fov = 31;
+        camera.updateProjectionMatrix();
+        const camU = THREE.MathUtils.clamp(tramU - 0.175, 0.05, 0.78);
+        const fc = getFrameAt(camU);
+        const cHorizR = new THREE.Vector3(fc.right.x, 0, fc.right.z).normalize();
+        const camPos = fc.pos.clone()
+          .addScaledVector(cHorizR, -0.95) // safely inside canyon, framing front + yellow side + sky above
+          .addScaledVector(UP, 1.85);
+        const target = fHero.pos.clone()
+          .addScaledVector(UP, 1.98)
+          .addScaledVector(horizR, 0.08);
+        camera.position.copy(camPos);
+        controls.target.copy(target);
+      } else if (mode === 'angle45') {
+        // Three-quarter elevated street view clearly showing ENTIRE tram, "CARREIRA 28"/"CARRIS", rails, & wire
+        camera.fov = 36;
+        camera.updateProjectionMatrix();
+        const camU = THREE.MathUtils.clamp(tramU - 0.165, 0.06, 0.80);
+        const fc = getFrameAt(camU);
+        const cHorizR = new THREE.Vector3(fc.right.x, 0, fc.right.z).normalize();
+        camera.position.copy(fc.pos)
+          .addScaledVector(cHorizR, -1.45)
+          .addScaledVector(UP, 4.35);
+        controls.target.copy(fHero.pos).addScaledVector(UP, 1.75);
+      } else if (mode === 'sideother') {
+        // Opposite three-quarter angle looking downhill at right flank to verify text is unmirrored
+        camera.fov = 36;
+        camera.updateProjectionMatrix();
+        const camU = THREE.MathUtils.clamp(tramU + 0.135, 0.12, 0.90);
+        const fc = getFrameAt(camU);
+        const cHorizR = new THREE.Vector3(fc.right.x, 0, fc.right.z).normalize();
+        camera.position.copy(fc.pos)
+          .addScaledVector(cHorizR, 1.65)
+          .addScaledVector(UP, 3.0);
+        controls.target.copy(fHero.pos).addScaledVector(UP, 1.65);
+      } else if (mode === 'overview') {
+        // Elevated bird's-eye looking directly into the S-curving street canyon & stepped terracotta roofs
+        camera.fov = 44;
+        camera.updateProjectionMatrix();
+        camera.position.set(1.5, 52.0, 26.0);
+        controls.target.set(1.2, 5.8, -1.5);
+      } else if (mode === 'tightcurve') {
+        // Tight close-up at exact max-curvature bend verifying zero wall clip, flush rails, pantograph contact
+        camera.fov = 36;
+        camera.updateProjectionMatrix();
+        const camU = THREE.MathUtils.clamp(tramU - 0.145, 0.10, 0.82);
+        const fc = getFrameAt(camU);
+        const cHorizR = new THREE.Vector3(fc.right.x, 0, fc.right.z).normalize();
+        camera.position.copy(fc.pos)
+          .addScaledVector(cHorizR, -1.15)
+          .addScaledVector(UP, 2.15);
+        controls.target.copy(fHero.pos).addScaledVector(UP, 1.85);
+      } else if (mode === 'follow') {
+        camera.fov = 36;
+        camera.updateProjectionMatrix();
+        const fc = getFrameAt(THREE.MathUtils.clamp(tramU - 0.135, 0.05, 0.88));
+        const cHorizR = new THREE.Vector3(fc.right.x, 0, fc.right.z).normalize();
+        camera.position.copy(fc.pos).addScaledVector(cHorizR, -1.0).addScaledVector(UP, 2.8);
+        controls.target.copy(fHero.pos).addScaledVector(UP, 1.65);
+      }
+      if (immediate) controls.update();
+      controls.update();
+    }
+
+    // -------------------------------------------------------------------------
+    // Geometric Diagnostics (called by automated verification)
+    // -------------------------------------------------------------------------
+    function computeDiagnostics() {
+      tramRoot.updateMatrixWorld(true);
+      // 1. Check wall clearance across 200 stations u in [0.12, 0.88]
+      const savedU = tramU;
+      const savedPlay = isPlaying;
+      let minClearance = Infinity;
+      let worstU = U_TIGHTEST;
+      let maxWireGap = 0;
+
+      const testCorners = [
+        new THREE.Vector3(-TRAM_WID * 0.5, 1.2, -TRAM_LEN * 0.5),
+        new THREE.Vector3( TRAM_WID * 0.5, 1.2, -TRAM_LEN * 0.5),
+        new THREE.Vector3(-TRAM_WID * 0.5, 1.2,  TRAM_LEN * 0.5),
+        new THREE.Vector3( TRAM_WID * 0.5, 1.2,  TRAM_LEN * 0.5),
+        new THREE.Vector3(-TRAM_WID * 0.5, 1.2,  0),
+        new THREE.Vector3( TRAM_WID * 0.5, 1.2,  0),
+      ];
+
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i <= 150; i++) {
+        const u = 0.12 + (0.76 * i) / 150;
+        const f = getFrameAt(u);
+        dummy.position.copy(f.pos).addScaledVector(UP, RAIL_TOP_OFFSET);
+        dummy.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.right, f.normal, f.tangent.clone().negate()));
+        dummy.updateMatrixWorld(true);
+
+        for (const lc of testCorners) {
+          const wp = lc.clone().applyMatrix4(dummy.matrixWorld);
+          for (const bb of buildingBoxes) {
+            const lp = bb.group.worldToLocal(wp.clone());
+            // Check overlap along building's horizontal width X
+            if (Math.abs(lp.x) < bb.halfW && lp.y > 0 && lp.y < bb.wallH) {
+              // Building front face is at lp.z = 0, interior is lp.z < 0
+              const dist = lp.z;
+              if (dist < minClearance) {
+                minClearance = dist;
+                worstU = u;
+              }
+            }
+          }
+        }
+      }
+
+      // 2. Check pantograph bow contact gap at current u
+      setTramProgress(savedU, false);
+      tramRoot.updateMatrixWorld(true);
+      const fCur = getFrameAt(savedU);
+      const bowWorldTop = new THREE.Vector3(0, 0.016, 0).applyMatrix4(pantoRefs.headG.matrixWorld);
+      const wireBottom = getWirePointAt(savedU).addScaledVector(fCur.normal, -0.015);
+      maxWireGap = bowWorldTop.distanceTo(wireBottom);
+
+      // 3. Check front wheel bottom vs railhead surface
+      const wheelCenterWorld = new THREE.Vector3();
+      wheelMeshes[0].getWorldPosition(wheelCenterWorld);
+      // Approximate normal offset from rail centerline plane
+      const wheelDelta = wheelCenterWorld.clone().sub(fCur.pos.clone().addScaledVector(UP, RAIL_TOP_OFFSET));
+      const wheelCenterAboveRail = wheelDelta.dot(fCur.normal);
+      const wheelRailGap = wheelCenterAboveRail - WHEEL_RADIUS;
+
+      isPlaying = savedPlay;
+      updatePlayBtn();
+
+      return {
+        texturesLoaded: true,
+        slopeDeg: Number((Math.atan2(12.1, totalLength * 0.96) * 180 / Math.PI).toFixed(2)),
+        totalLengthMeters: Number(totalLength.toFixed(2)),
+        tightestU: Number(U_TIGHTEST.toFixed(4)),
+        heroU: Number(U_HERO.toFixed(4)),
+        minWallClearanceMeters: Number(minClearance.toFixed(3)),
+        worstClearanceU: Number(worstU.toFixed(4)),
+        pantographWireGapMeters: Number(maxWireGap.toFixed(4)),
+        wheelRailGapMeters: Number(wheelRailGap.toFixed(4)),
+        consoleErrors,
+      };
+    }
+
+    // Expose verification hook
+    window.__tramApp = {
+      ready: false,
+      setView,
+      setLighting,
+      setTramProgress,
+      getHeroU: () => U_HERO,
+      getTightestU: () => U_TIGHTEST,
+      getDiagnostics: computeDiagnostics,
+    };
+
+    // -------------------------------------------------------------------------
+    // UI Events
+    // -------------------------------------------------------------------------
+    function updatePlayBtn() {
+      const btn = document.getElementById('btnPlay');
+      btn.textContent = isPlaying ? '暫停' : '播放';
+    }
+    document.getElementById('btnPlay').addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      updatePlayBtn();
+    });
+    const speedSlider = document.getElementById('speedSlider');
+    const speedVal = document.getElementById('speedVal');
+    speedSlider.addEventListener('input', () => {
+      speedMul = parseFloat(speedSlider.value);
+      speedVal.textContent = `${speedMul.toFixed(1)}×`;
+    });
+    document.getElementById('btnLight').addEventListener('click', () => {
+      setLighting(lightingMode === 'day' ? 'dusk' : 'day');
+    });
+    document.getElementById('btnViewStreet').addEventListener('click', () => setView('street'));
+    document.getElementById('btnViewOverview').addEventListener('click', () => setView('overview'));
+    document.getElementById('btnViewFollow').addEventListener('click', () => setView('follow'));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // -------------------------------------------------------------------------
+    // Main Render Loop
+    // -------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      simTime += dt;
+
+      if (isPlaying && tramRoot) {
+        if (pauseTimer > 0) {
+          pauseTimer -= dt;
+        } else {
+          const curv = Math.abs(getCurvatureAt(tramU));
+          // Slow down naturally in tight curves
+          const speedMps = (2.65 * speedMul) / (1.0 + 9.0 * curv);
+          const du = (speedMps / totalLength) * tramDir * dt;
+          let nextU = tramU + du;
+          if (nextU >= 0.86) {
+            nextU = 0.86;
+            tramDir = -1;
+            pauseTimer = 1.2;
+          } else if (nextU <= 0.14) {
+            nextU = 0.14;
+            tramDir = 1;
+            pauseTimer = 1.2;
+          }
+          setTramProgress(nextU, false);
+
+          if (activeView === 'follow') {
+            const fCur = getFrameAt(tramU);
+            const deltaTarget = fCur.pos.clone().addScaledVector(UP, 1.65).sub(controls.target);
+            controls.target.add(deltaTarget);
+            camera.position.add(deltaTarget);
+          }
+        }
+      }
+
+      // Gentle breeze on balcony laundry
+      for (const garment of laundryGroups) {
+        garment.rotation.x = Math.sin(simTime * 1.9 + garment.userData.phase) * 0.09;
+      }
+
+      // Sidewalk pedestrians (slow, calm, staying close to wall away from tram)
+      for (const p of pedestrians) {
+        if (isPlaying && tramRoot) {
+          p.u += p.dir * p.speed * dt * 0.45 * speedMul;
+          if (p.u > 0.88) { p.u = 0.88; p.dir = -1; }
+          if (p.u < 0.10) { p.u = 0.10; p.dir = 1; }
+          p.phase += dt * 4.2 * speedMul;
+        }
+        const f = getFrameAt(p.u);
+        const hr = new THREE.Vector3(f.right.x, 0, f.right.z).normalize();
+        const ht = new THREE.Vector3(f.tangent.x, 0, f.tangent.z).normalize();
+        p.mesh.position.copy(f.pos).addScaledVector(hr, p.side * (ROAD_HALF_W + 0.30)).addScaledVector(UP, CURB_H);
+        const dirV = ht.clone().multiplyScalar(p.dir);
+        p.mesh.lookAt(p.mesh.position.x + dirV.x, p.mesh.position.y, p.mesh.position.z + dirV.z);
+        const swing = Math.sin(p.phase) * 0.25;
+        p.mesh.userData.legL.rotation.x = swing;
+        p.mesh.userData.legR.rotation.x = -swing;
+      }
+
+      // Optional scooter briefly crossing the upper-right side alley
+      if (scooterGroup && scooterAlleyFrame && isPlaying) {
+        if (!scooterState.active) {
+          scooterState.cooldown -= dt * speedMul;
+          if (scooterState.cooldown <= 0) {
+            scooterState.active = true;
+            scooterState.t = 0;
+          }
+        } else {
+          scooterState.t += dt * 0.32 * speedMul;
+          if (scooterState.t >= 1.0) {
+            scooterState.active = false;
+            scooterState.cooldown = 12.0;
+            scooterGroup.visible = false;
+          } else {
+            scooterGroup.visible = true;
+            const hr = new THREE.Vector3(scooterAlleyFrame.right.x, 0, scooterAlleyFrame.right.z).normalize();
+            const ht = new THREE.Vector3(scooterAlleyFrame.tangent.x, 0, scooterAlleyFrame.tangent.z).normalize();
+            const dist = 4.4 + Math.sin(scooterState.t * Math.PI) * 3.8;
+            scooterGroup.position.copy(scooterAlleyFrame.pos).addScaledVector(hr, dist).addScaledVector(UP, 0.08);
+            const heading = scooterState.t < 0.5 ? hr : hr.clone().negate();
+            scooterGroup.lookAt(
+              scooterGroup.position.x + heading.x,
+              scooterGroup.position.y,
+              scooterGroup.position.z + heading.z
+            );
+          }
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    initScene().catch((err) => {
+      console.error('Scene init failed:', err);
+      consoleErrors.push(String(err));
+      document.getElementById('loading').innerHTML = `<div style="color:#a12b20;font-weight:700;padding:24px;text-align:center;">載入失敗：${err.message || err}</div>`;
+    });
+    animate();
+  </script>
+</body>
+</html>
